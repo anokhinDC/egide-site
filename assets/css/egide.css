@@ -698,3 +698,8 @@ select { font-family: var(--ui); }
 
 .inv-mun{order:9;display:flex;flex-wrap:wrap;align-items:center;gap:6px;grid-column:1/-1;margin-top:4px}
 .inv-mun .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* Busca na lista de fichas */
+.fichas-filtros { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
+.busca-fichas { flex: 1 1 240px; max-width: 420px; border: var(--bd-thin); background: var(--white); color: var(--ink); font: 14px var(--ui); padding: 7px 10px; }
+.busca-fichas:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }

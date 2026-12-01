@@ -20,7 +20,7 @@
   ];
   const MORADIAS = ['Bairro Jardim, Lúmen', 'Avenida das Nações, Lúmen', 'Vila Esperança, Lúmen', 'Morro do Sino, Vésper', 'Distrito Velho, Vésper', 'O Observatório'];
 
-  const st = { filtro: 'minhas', aba: {}, passo: {}, modo: 'normal', cd: '', alvoDef: '' };
+  const st = { filtro: 'minhas', busca: '', aba: {}, passo: {}, modo: 'normal', cd: '', alvoDef: '' };
 
   /* ---------- Modelo ---------- */
   function normalizar(f) {
@@ -95,7 +95,9 @@
   // Registros antigos da Narradora aparecem só como "Narrador".
   function quemMostra(q) { return /Narradora \(Claude\)/.test(q || '') ? 'Narrador' : q; }
   function travado(f) { return f.aprovada && !LD.store.isMaster(); }
-  const titulo = (f) => f.codinome || f.nome || 'Herói sem nome';
+  const titulo = (f) => String(f.codinome || f.nome || 'Herói sem nome').trim() || 'Herói sem nome';
+  // Busca sem acento e sem diferença de maiúsculas.
+  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
   function novaFicha() {
     const f = normalizar({ nome: '', codinome: '' });
@@ -118,7 +120,16 @@
     LD.store.list('personagens').filter((x) => (LD.store.isMaster() || x.ownerId === meu) && R.semanasDeSalario(x))
       .forEach((x) => { const y = clone(x); R.pagarSalario(y); LD.store.save('personagens', y); });
     const lista = (st.filtro === 'minhas' && !LD.store.state.local ? todos.filter((x) => x.ownerId === meu) : todos)
-      .sort((a, b) => titulo(a).localeCompare(titulo(b)));
+      .sort((a, b) => titulo(a).localeCompare(titulo(b), 'pt-BR', { sensitivity: 'base', numeric: true }));
+    const filtrar = () => {
+      const q = semAcento(st.busca);
+      return q ? lista.filter((x) => semAcento([x.codinome, x.nome, x.jogador].join(' ')).includes(q)) : lista;
+    };
+    const grade = () => {
+      const vis = filtrar();
+      if (!lista.length) return `<div class="empty">Nenhum herói ainda.<br><button class="btn" data-novo style="margin-top:14px">Criar o primeiro</button></div>`;
+      return vis.length ? `<div class="grid cards">${vis.map(cardFicha).join('')}</div>` : `<div class="empty">Nenhum herói com “${esc(st.busca)}”.</div>`;
+    };
     main.innerHTML = `
       <div class="page-head">
         <div>
@@ -127,18 +138,28 @@
         </div>
         <button class="btn-primary" data-novo>＋ Novo herói</button>
       </div>
-      ${LD.store.state.local ? '' : `<div class="chips" style="margin-bottom:22px">
-        <button class="chip ${st.filtro === 'minhas' ? 'on' : ''}" data-f="minhas">Minhas</button>
-        <button class="chip ${st.filtro === 'todas' ? 'on' : ''}" data-f="todas">Todas</button></div>`}
-      ${lista.length ? `<div class="grid cards">${lista.map(cardFicha).join('')}</div>`
-        : `<div class="empty">Nenhum herói ainda.<br><button class="btn" data-novo style="margin-top:14px">Criar o primeiro</button></div>`}`;
-    main.querySelectorAll('[data-novo]').forEach((b) => b.addEventListener('click', novaFicha));
+      <div class="fichas-filtros">
+        ${LD.store.state.local ? '' : `<div class="chips">
+          <button class="chip ${st.filtro === 'minhas' ? 'on' : ''}" data-f="minhas">Minhas</button>
+          <button class="chip ${st.filtro === 'todas' ? 'on' : ''}" data-f="todas">Todas</button></div>`}
+        <input type="search" class="busca-fichas" data-busca placeholder="🔍 Buscar por nome, codinome ou jogador" value="${esc(st.busca || '')}" aria-label="Buscar personagem">
+      </div>
+      <div data-grade>${grade()}</div>`;
+    const ligarGrade = () => {
+      main.querySelectorAll('[data-novo]').forEach((b) => b.addEventListener('click', novaFicha));
+      main.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => { location.hash = '#/ficha/' + b.dataset.abrir; }));
+      main.querySelectorAll('[data-apagar-lista]').forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const fx = ficha(b.dataset.apagarLista); if (fx) apagarFicha(fx, () => renderLista(main));
+      }));
+    };
+    main.querySelector('[data-busca]').addEventListener('input', (e) => {
+      st.busca = e.target.value;
+      main.querySelector('[data-grade]').innerHTML = grade();
+      ligarGrade();
+    });
+    ligarGrade();
     main.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { st.filtro = b.dataset.f; renderLista(main); }));
-    main.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => { location.hash = '#/ficha/' + b.dataset.abrir; }));
-    main.querySelectorAll('[data-apagar-lista]').forEach((b) => b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const fx = ficha(b.dataset.apagarLista); if (fx) apagarFicha(fx, () => renderLista(main));
-    }));
   }
 
   function cardFicha(f) {
