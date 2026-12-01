@@ -46,6 +46,22 @@
     if (typeof x === 'string') return (byKey(LD.QUALIDADES, x) || byKey(LD.DEFEITOS, x) || {}).nome || x;
     return x.nome || x.titulo || x.key || x.itemId || 'item';
   }
+  // Campos de dentro de um item (poder, item do inventário, vínculo...).
+  const SUBNOMES = { grau: 'Grau', base: 'Base', modo: 'Modo', attr: 'Atributo', alvo: 'Alvo', descritor: 'Descrição', notas: 'Notas', extras: 'Extras', falhas: 'Falhas',
+    variacoes: 'Variações', nome: 'Nome', qtd: 'Quantidade', quantidade: 'Quantidade', equipado: 'Equipado', municao: 'Munição', pente: 'Pente', nivel: 'Nível', texto: 'Texto',
+    titulo: 'Título', area: 'Área', data: 'Data', preco: 'Preço', dano: 'Dano', protecao: 'Proteção', defesa: 'Defesa', propriedades: 'Propriedades', pronto: 'Modelo' };
+  const curto = (v, n) => { const t = Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? rotuloItem('', x) : x)).join(', ') : (v && typeof v === 'object' ? JSON.stringify(v) : mostrar(v)); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+  function difItem(a, b) {
+    if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return [];
+    const out = [];
+    new Set(Object.keys(a).concat(Object.keys(b))).forEach((k) => {
+      if (k === 'id' || igual(a[k], b[k])) return;
+      const nome = SUBNOMES[k] || k;
+      const longo = typeof (a[k] || b[k]) === 'string' && String(a[k] || '').length + String(b[k] || '').length > 70;
+      out.push(longo ? `${nome}: "${curto(a[k], 45)}" → "${curto(b[k], 45)}"` : `${nome}: ${curto(a[k], 40)} → ${curto(b[k], 40)}`);
+    });
+    return out;
+  }
   function difLista(campo, nome, a, b) {
     a = a || []; b = b || [];
     const ja = a.map((x) => JSON.stringify(x)); const jb = b.map((x) => JSON.stringify(x));
@@ -57,7 +73,12 @@
     const so = (l) => l.filter((n) => !editados.includes(n));
     if (so(entrou).length) out.push(`${nome}: + ${so(entrou).join(', ')}`);
     if (so(saiu).length) out.push(`${nome}: − ${so(saiu).join(', ')}`);
-    if (editados.length) out.push(`${nome}: ${editados.join(', ')} alterado`);
+    editados.forEach((n) => {
+      const ia = a.find((x, i) => rotuloItem(campo, x) === n && !jb.includes(ja[i]));
+      const ib = b.find((x, i) => rotuloItem(campo, x) === n && !ja.includes(jb[i]));
+      const det = difItem(ia, ib);
+      out.push(det.length ? `${nome} › ${n}: ${det.join('; ')}` : `${nome}: ${n} alterado`);
+    });
     return out;
   }
   const LISTAS = { poderes: 'Poderes', grimorio: 'Grimório', inventario: 'Inventário', qualidades: 'Qualidades', defeitos: 'Defeitos', fraquezas: 'Fraquezas', aumentos: 'Aumentos de Atributo', origemBonus: 'Bônus da Origem', 'medidores.condicoes': 'Condições', 'campanha.vinculos': 'Vínculos', 'campanha.contatos': 'Contatos', 'campanha.pistas': 'Pistas', 'campanha.consequencias': 'Consequências', 'campanha.missoes': 'Missões' };
@@ -82,7 +103,11 @@
       if (igual(A[c], B[c])) return;
       if (c.startsWith('treino')) return; // o treino tem o próprio diário
       if (LISTAS[c]) { out.push(...difLista(c, LISTAS[c], A[c], B[c])); return; }
-      if (TEXTOS[c]) { out.push(`${TEXTOS[c]} editado`); return; }
+      if (TEXTOS[c]) {
+        const ta = String(A[c] || ''); const tb = String(B[c] || '');
+        if (c === 'retrato' || c === 'nsfw.galeria' || c.startsWith('adulto.')) { out.push(`${TEXTOS[c]} editado`); return; }
+        out.push(`${TEXTOS[c]} editado (${ta.length} → ${tb.length} caracteres): "${curto(tb.replace(/\s+/g, ' '), 70)}"`); return;
+      }
       if (c.startsWith('nsfw.respostas.')) { out.push(`NSFW: resposta "${c.slice(15).replace(/_/g, ' ')}" editada`); return; }
       if (c.startsWith('nsfw.marcas.')) { out.push(`NSFW: ${c.slice(12).replace(/_/g, ' ')}: ${mostrar(A[c])} → ${mostrar(B[c])}`); return; }
       out.push(`${nomeCampo(c)}: ${valorCampo(c, A[c])} → ${valorCampo(c, B[c])}`);

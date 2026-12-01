@@ -703,3 +703,5 @@ select { font-family: var(--ui); }
 .fichas-filtros { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
 .busca-fichas { flex: 1 1 240px; max-width: 420px; border: var(--bd-thin); background: var(--white); color: var(--ink); font: 14px var(--ui); padding: 7px 10px; }
 .busca-fichas:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.alt-cmd { margin-top: 3px; color: var(--ink); }
+.alt-cmd .caps { font-size: 10px; letter-spacing: .08em; margin-right: 6px; opacity: .7; }

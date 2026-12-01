@@ -114,11 +114,11 @@
   function renderLista(main) {
     const todos = LD.store.list('personagens').map((x) => normalizar(clone(x)));
     // Fichas da regra antiga: a mestragem grava o ajuste (Atributos até 3 com a Origem, Perícias com custo novo).
-    if (LD.store.isMaster()) LD.store.list('personagens').filter((x) => !x.regras_v3 || !x.novaEgide_v2).forEach((x) => LD.store.save('personagens', normalizar(clone(x))));
+    if (LD.store.isMaster()) LD.store.list('personagens').filter((x) => !x.regras_v3 || !x.novaEgide_v2).forEach((x) => { LD.store.acao('Automático: ficha convertida para as regras novas (ao abrir a lista de Fichas)'); LD.store.save('personagens', normalizar(clone(x))); });
     const meu = LD.store.uid();
     // Salário cai sozinho: quem pode editar a ficha grava o depósito das semanas que faltam.
     LD.store.list('personagens').filter((x) => (LD.store.isMaster() || x.ownerId === meu) && R.semanasDeSalario(x))
-      .forEach((x) => { const y = clone(x); R.pagarSalario(y); LD.store.save('personagens', y); });
+      .forEach((x) => { const y = clone(x); R.pagarSalario(y); LD.store.acao('Automático: salário das semanas em atraso'); LD.store.save('personagens', y); });
     const lista = (st.filtro === 'minhas' && !LD.store.state.local ? todos.filter((x) => x.ownerId === meu) : todos)
       .sort((a, b) => titulo(a).localeCompare(titulo(b), 'pt-BR', { sensitivity: 'base', numeric: true }));
     const filtrar = () => {
@@ -1350,10 +1350,14 @@
 
   /* ---------- Alterações ---------- */
   function linhaAlteracao(a, comFicha) {
+    let mud = a.mudancas || []; let cmd = a.comando || ''; let papel = a.papel || '';
+    // Entradas no formato velho trazem o papel e o comando na primeira linha.
+    if (!cmd && mud[0] && mud[0].startsWith('⌘ ')) { const t = mud[0].slice(2); const i = t.indexOf(' · '); papel = i > 0 ? t.slice(0, i) : ''; cmd = i > 0 ? t.slice(i + 3) : t; mud = mud.slice(1); }
     return `<div class="alt">
-      <div class="alt-h"><span class="muted small">${esc(new Date(a.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}</span>
-        <b>${esc(quemMostra(a.quem) || '?')}</b>${comFicha ? ` · <a href="#/ficha/${esc(a.fichaId)}">${esc(a.ficha || 'ficha')}</a>` : ''}</div>
-      <ul>${(a.mudancas || []).map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
+      <div class="alt-h"><span class="muted small">${esc(new Date(a.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' }))}</span>
+        <b>${esc(quemMostra(a.quem) || '?')}</b>${papel ? ` <span class="tag">${esc(papel)}</span>` : ''}${comFicha ? ` · <a href="#/ficha/${esc(a.fichaId)}">${esc(a.ficha || 'ficha')}</a>` : ''}</div>
+      ${cmd ? `<div class="alt-cmd small"><span class="caps">Comando</span> ${esc(cmd)}</div>` : '<div class="alt-cmd small muted">Comando não registrado (entrada antiga).</div>'}
+      <ul>${mud.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
   }
   /* =====================================================================
    * Campanha: o que a história deu e cobrou. Só a mestragem edita; todos veem.

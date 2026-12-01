@@ -337,8 +337,11 @@ service cloud.firestore {
     match /egide_alteracoes/{id} {
       allow read: if logado();
       allow create: if logado() && request.resource.data.quemUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['id', 'fichaId', 'ficha', 'quem', 'quemUid', 'quando', 'mudancas'])
-        && request.resource.data.mudancas is list && request.resource.data.mudancas.size() <= 25
+        && request.resource.data.keys().hasOnly(['id', 'fichaId', 'ficha', 'quem', 'quemUid', 'quando', 'mudancas', 'papel', 'comando', 'pagina'])
+        && request.resource.data.mudancas is list && request.resource.data.mudancas.size() <= 60
+        && (!('comando' in request.resource.data) || texto(request.resource.data, 'comando', 400))
+        && (!('papel' in request.resource.data) || texto(request.resource.data, 'papel', 40))
+        && (!('pagina' in request.resource.data) || texto(request.resource.data, 'pagina', 120))
         && texto(request.resource.data, 'ficha', 120) && texto(request.resource.data, 'quem', 120) && id.size() <= 80;
       allow update: if false;
       allow delete: if mestre();

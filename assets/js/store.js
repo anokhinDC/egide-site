@@ -131,19 +131,65 @@
     state.auth.onAuthStateChanged((user) => { state.user = user; startListeners(); });
   }
 
-  // Log de alterações das fichas: guarda como a ficha estava e, depois de 4 s sem mudança, grava uma entrada com o que mudou.
+  // Log de alterações das fichas: guarda como a ficha estava e, depois de 4 s sem mudança, grava uma entrada com
+  // quem mudou, com que papel, por qual comando (o botão ou campo da tela, ou o rótulo de um script) e o que mudou.
   const pendentes = {};
+  // Último comando na tela: o botão clicado ou o campo alterado, com a página e a aba.
+  let ultimoComando = null;
+  let acaoManual = null;
+  function abaAtual() {
+    if (typeof document === 'undefined') return '';
+    const b = document.querySelector('[data-aba].on, [data-aba].active, [data-aba][aria-selected="true"]');
+    return b ? b.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+  function pagina() {
+    if (typeof location === 'undefined') return '';
+    const h = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || 'início';
+    const aba = abaAtual();
+    return h + (aba ? ` › ${aba}` : '');
+  }
+  function descreverAlvo(el) {
+    const alvo = el.closest('button, a, summary, select, textarea, input, [data-abrir], [role="button"]');
+    if (!alvo) return '';
+    const limpa = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(alvo.tagName)) {
+      const box = alvo.closest('.field, label, .stepper, .row > div');
+      const rot = limpa(alvo.getAttribute('aria-label') || (box && (box.querySelector('label, .lbl, .caps') || {}).textContent) || alvo.placeholder || alvo.name || alvo.dataset.k || alvo.tagName.toLowerCase());
+      const val = alvo.type === 'checkbox' ? (alvo.checked ? 'marcado' : 'desmarcado') : alvo.tagName === 'SELECT' ? limpa((alvo.selectedOptions[0] || {}).textContent) : '';
+      return `campo "${rot}"${val ? ` (${val})` : ''}`;
+    }
+    const txt = limpa(alvo.getAttribute('title') || alvo.getAttribute('aria-label') || alvo.textContent);
+    const ctx = alvo.closest('[data-k], .stepper, .medidor, .tt-box');
+    const ctxTxt = ctx && ctx !== alvo ? limpa((ctx.querySelector('label, .lbl, .caps, b') || {}).textContent) : '';
+    return `botão "${txt || '?'}"${ctxTxt && ctxTxt !== txt ? ` em ${ctxTxt}` : ''}`;
+  }
+  if (typeof document !== 'undefined') {
+    const anotar = (e) => { try { const d = descreverAlvo(e.target); if (d) ultimoComando = { txt: d, pagina: pagina(), quando: Date.now() }; } catch (_) { /* nada */ } };
+    document.addEventListener('click', anotar, true);
+    document.addEventListener('change', anotar, true);
+  }
+  // Scripts e rotinas automáticas dão nome ao que fazem: LD.store.acao('Ajuste da mestragem') ou window.LD_ACAO.
+  function acao(txt) { acaoManual = txt ? { txt: String(txt).slice(0, 160), quando: Date.now() } : null; }
+  function comandoAgora() {
+    const agora = Date.now();
+    if (typeof window !== 'undefined' && window.LD_ACAO) return `Script: ${String(window.LD_ACAO).slice(0, 160)}`;
+    if (acaoManual && agora - acaoManual.quando < 5000) return acaoManual.txt;
+    if (ultimoComando && agora - ultimoComando.quando < 4000) return `Tela (${ultimoComando.pagina}): ${ultimoComando.txt}`;
+    return 'Sem clique na tela: script, console ou rotina automática';
+  }
   function registrarAlteracao(antes, depois) {
     const k = depois.id;
-    if (!antes) { gravarAlteracao(depois, ['Ficha criada.']); return; }
-    if (!pendentes[k]) pendentes[k] = { antes: JSON.parse(JSON.stringify(antes)) };
+    if (!antes) { gravarAlteracao(depois, ['Ficha criada.'], [comandoAgora()]); return; }
+    if (!pendentes[k]) pendentes[k] = { antes: JSON.parse(JSON.stringify(antes)), comandos: [] };
+    const cmd = comandoAgora();
+    if (!pendentes[k].comandos.includes(cmd)) pendentes[k].comandos.push(cmd);
     clearTimeout(pendentes[k].timer);
     pendentes[k].timer = setTimeout(() => {
       const p = pendentes[k]; delete pendentes[k];
       const agora = state.data.personagens.find((x) => x.id === k);
       if (!agora || !LD.alteracoes) return;
       const mudancas = LD.alteracoes.descrever(p.antes, agora);
-      if (mudancas.length) gravarAlteracao(agora, mudancas);
+      if (mudancas.length) gravarAlteracao(agora, mudancas, p.comandos);
     }, 4000);
   }
   // Saindo da página: grava o que ainda estava esperando.
@@ -151,15 +197,31 @@
     Object.keys(pendentes).forEach((k) => {
       const p = pendentes[k]; clearTimeout(p.timer); delete pendentes[k];
       const agora = state.data.personagens.find((x) => x.id === k);
-      if (agora && LD.alteracoes) { const m = LD.alteracoes.descrever(p.antes, agora); if (m.length) gravarAlteracao(agora, m); }
+      if (agora && LD.alteracoes) { const m = LD.alteracoes.descrever(p.antes, agora); if (m.length) gravarAlteracao(agora, m, p.comandos); }
     });
   });
-  function gravarAlteracao(f, mudancas) {
-    const reg = { id: id('al'), fichaId: f.id, ficha: f.codinome || f.nome || 'Herói sem nome', quem: (typeof window !== 'undefined' && window.LD_AUTOR) ? window.LD_AUTOR : userName(), quemUid: uid(), quando: Date.now(), mudancas: mudancas.slice(0, 25) };
+  function papelDe(f) {
+    if (typeof window !== 'undefined' && window.LD_AUTOR) return 'Mestragem (script)';
+    if (isMaster()) return 'Mestragem';
+    return f.ownerId && f.ownerId === uid() ? 'Dono da ficha' : 'Outro jogador';
+  }
+  function gravarAlteracao(f, mudancas, comandos) {
+    const comando = (comandos || []).join(' · ').slice(0, 400);
+    const reg = {
+      id: id('al'), fichaId: f.id, ficha: f.codinome || f.nome || 'Herói sem nome',
+      quem: (typeof window !== 'undefined' && window.LD_AUTOR) ? window.LD_AUTOR : userName(), quemUid: uid(),
+      papel: papelDe(f), comando, pagina: pagina().slice(0, 120), quando: Date.now(), mudancas: mudancas.slice(0, 60)
+    };
     state.data.alteracoes.unshift(reg);
     if (state.local) { state.data.alteracoes = state.data.alteracoes.slice(0, 400); saveLocal('alteracoes'); emit(); return; }
     emit();
-    state.db.collection(COLECOES.alteracoes).doc(reg.id).set(reg).catch((e) => console.warn('Log de alterações', e));
+    const col = state.db.collection(COLECOES.alteracoes).doc(reg.id);
+    col.set(reg).catch(() => {
+      // Regras antigas do Firestore: grava no formato velho, com o papel e o comando como primeira linha.
+      const velho = { id: reg.id, fichaId: reg.fichaId, ficha: reg.ficha, quem: reg.quem, quemUid: reg.quemUid, quando: reg.quando,
+        mudancas: [`⌘ ${reg.papel} · ${comando || '?'}`.slice(0, 300)].concat(reg.mudancas).slice(0, 25) };
+      col.set(velho).catch((e) => console.warn('Log de alterações', e));
+    });
   }
 
   function save(col, item) {
@@ -243,7 +305,7 @@
   }
 
   LD.store = {
-    state, init, save, remove, login, logout, isMaster, canEdit, semear, semearFaltantes, exportar, importar, newId: id, uid, userName,
+    state, init, save, remove, login, logout, isMaster, canEdit, semear, semearFaltantes, exportar, importar, newId: id, uid, userName, acao,
     on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     get: (col, itemId) => state.data[col].find((x) => x.id === itemId)
       || (col === 'itens' && LD.seed ? LD.seed.itens.find((x) => x.id === itemId) : undefined),
