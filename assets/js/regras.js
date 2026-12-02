@@ -706,7 +706,7 @@
     { key: 'biblioteca', nome: 'A Biblioteca (Observatório)', areas: ['ocultismo', 'investigacao', 'conhecimento', 'magia'] },
     { key: 'santuario', nome: 'O Santuário (Observatório)', areas: ['poder', 'dominio', 'concentracao', 'coragem', 'magia', 'intuicao'] },
     { key: 'enfermaria', nome: 'Enfermaria (Observatório)', areas: ['medicina'] },
-    { key: 'trilha', nome: 'Trilha do Monte Vigia', areas: ['atletismo', 'corrida', 'sobrevivencia', 'aclimatacao', 'rastreio', 'acrobacia', 'folego'] },
+    { key: 'trilha', nome: 'Trilha do Monte Vigia', areas: ['atletismo', 'corrida', 'sobrevivencia', 'aclimatacao', 'rastreio', 'acrobacia', 'folego', 'persuasao'] },
     { key: 'academia', nome: 'Academia do Porto (Vésper)', areas: ['luta', 'guarda', 'atletismo', 'intimidacao', 'agarrar', 'malandragem'] },
     { key: 'clinica', nome: 'Clínica de Rua (Vésper)', areas: ['medicina'] },
     { key: 'quartel', nome: 'Quartel dos Registrados (Lúmen)', areas: [TUDO] },
