@@ -26,13 +26,18 @@
   // Além do mestre, quem pode criar em cada coleção.
   const JOGADOR_PODE_CRIAR = { personagens: true, poderes: true, itens: false, alteracoes: true, config: false };
 
-  // Só estas contas são mestre.
-  const MESTRES = ['mestre@beyonddepths.com', 'admin@beyonddepths.com'];
+  // Só estas contas são mestre (pelo UID, igual às regras do Firestore).
+  const MESTRES_UID = ['IpASzdRz2mQon2abW7sNTKMbxCd2'];
+
+  // Aba adulta: fica em egide_privado/{id da ficha}, que só o dono e a mestragem leem.
+  // Na memória ela continua dentro da ficha (f.nsfw, f.adulto), então o resto do site não muda.
+  const PRIVADOS = ['adulto', 'nsfw'];
+  const COL_PRIVADO = 'egide_privado';
 
   const forceLocal = /[?&]local=1/.test(location.search);
 
   const state = {
-    db: null, auth: null, user: null, local: true, ready: false, negadas: [],
+    db: null, auth: null, user: null, local: true, ready: false, negadas: [], privado: {},
     data: { personagens: [], poderes: [], itens: [], alteracoes: [], config: [] }
   };
 
@@ -55,8 +60,7 @@
 
   function isMaster() {
     if (state.local) return true;
-    const e = state.user && state.user.email;
-    return !!e && MESTRES.includes(e.toLowerCase());
+    return !!(state.user && MESTRES_UID.includes(state.user.uid));
   }
 
   function uid() { return state.local ? 'local' : (state.user && state.user.uid) || ''; }
@@ -86,7 +90,9 @@
       liberar();
     }, 8000);
     ouvindo.clear();
+    state.privado = {};
     INICIAIS.forEach(ouvir);
+    ouvirPrivado();
     // Coleções pedidas por uma página antes do login começam agora.
     pedidas.forEach(ouvir);
   }
@@ -103,7 +109,7 @@
     // O log de alterações: só as 60 mais recentes.
     const fonte = col === 'alteracoes' ? state.db.collection(name).orderBy('quando', 'desc').limit(60) : state.db.collection(name);
     unsub.push(fonte.onSnapshot(
-      (snap) => { state.data[col] = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); state._respondeu && state._respondeu(col); emit(); },
+      (snap) => { state.data[col] = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); if (col === 'personagens') mesclarPrivado(); state._respondeu && state._respondeu(col); emit(); },
       (err) => {
         console.error('Firestore', name, err);
         if (err && err.code === 'permission-denied' && !state.negadas.includes(name)) state.negadas.push(name);
@@ -111,6 +117,21 @@
         state._respondeu && state._respondeu(col); emit();
       }
     ));
+  }
+  function mesclarPrivado() {
+    state.data.personagens.forEach((f) => {
+      const p = state.privado[f.id];
+      if (!p) return;
+      PRIVADOS.forEach((k) => { if (k in p) f[k] = p[k]; });
+    });
+  }
+  function ouvirPrivado() {
+    if (!state.db || !state.user) return;
+    const base = state.db.collection(COL_PRIVADO);
+    const fonte = isMaster() ? base : base.where('ownerId', '==', state.user.uid);
+    unsub.push(fonte.onSnapshot(
+      (snap) => { state.privado = {}; snap.docs.forEach((d) => { state.privado[d.id] = d.data(); }); mesclarPrivado(); emit(); },
+      (err) => console.warn('Aba adulta (egide_privado) indisponível: publique as regras novas do Firestore.', err && err.code)));
   }
   function need(...cols) {
     cols.forEach((c) => { pedidas.add(c); if (!state.local) ouvir(c); });
@@ -224,6 +245,22 @@
     });
   }
 
+  // Ficha: a aba adulta vai para egide_privado e sai do documento público. Se a parte privada
+  // não gravar (regras antigas), a ficha é salva inteira como antes, para não perder nada.
+  function salvarFicha(clean) {
+    const publico = JSON.parse(JSON.stringify(clean));
+    const priv = { ownerId: clean.ownerId, updatedAt: Date.now() };
+    let temPriv = false;
+    PRIVADOS.forEach((k) => { if (k in publico) { priv[k] = publico[k]; delete publico[k]; temPriv = true; } });
+    const ref = state.db.collection(COLECOES.personagens).doc(clean.id);
+    const erro = (e) => { console.error(e); LD.ui && LD.ui.toast('Erro ao salvar: ' + e.message, 'erro'); throw e; };
+    if (!temPriv) return ref.set(publico).then(() => clean).catch(erro);
+    return state.db.collection(COL_PRIVADO).doc(clean.id).set(priv)
+      .then(() => { state.privado[clean.id] = priv; return ref.set(publico); })
+      .catch((e) => { console.warn('Aba adulta não foi para o lugar privado; salvando como antes.', e && e.code); return ref.set(clean); })
+      .then(() => clean).catch(erro);
+  }
+
   function save(col, item) {
     if (!item.id) item.id = id(col.slice(0, 2));
     item.updatedAt = Date.now();
@@ -241,6 +278,7 @@
     if (i > -1) arr[i] = clean; else arr.push(clean);
     if (state.local) { saveLocal(col); emit(); return Promise.resolve(clean); }
     emit();
+    if (col === 'personagens') return salvarFicha(clean);
     return state.db.collection(COLECOES[col]).doc(item.id).set(clean).then(() => clean).catch((e) => {
       console.error(e);
       LD.ui && LD.ui.toast('Erro ao salvar: ' + e.message, 'erro');
@@ -254,6 +292,7 @@
     state.data[col] = state.data[col].filter((x) => x.id !== itemId);
     if (state.local) { saveLocal(col); emit(); return Promise.resolve(); }
     emit();
+    if (col === 'personagens') state.db.collection(COL_PRIVADO).doc(itemId).delete().catch(() => {});
     return state.db.collection(COLECOES[col]).doc(itemId).delete();
   }
 

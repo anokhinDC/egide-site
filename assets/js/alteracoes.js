@@ -102,6 +102,11 @@
     new Set(Object.keys(A).concat(Object.keys(B))).forEach((c) => {
       if (igual(A[c], B[c])) return;
       if (c.startsWith('treino')) return; // o treino tem o próprio diário
+      // A aba adulta é privada: o log (que todos leem) só diz que mudou, sem valores.
+      if (c.startsWith('nsfw.') || c.startsWith('adulto.') || c === 'nsfw' || c === 'adulto') {
+        if (!out.includes('Aba adulta editada')) out.push('Aba adulta editada');
+        return;
+      }
       if (LISTAS[c]) { out.push(...difLista(c, LISTAS[c], A[c], B[c])); return; }
       if (TEXTOS[c]) {
         const ta = String(A[c] || ''); const tb = String(B[c] || '');

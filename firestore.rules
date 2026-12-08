@@ -329,6 +329,32 @@ service cloud.firestore {
           || (botDoDiscord() && soTreinoDoBot(request.resource.data, resource.data)));
       allow delete: if dono() || mestre();
     }
+    // Aba adulta (fetiches, limites, galeria, respostas): SÓ o dono da ficha e a mestragem leem.
+    // O documento tem o mesmo ID da ficha. Antes isso ficava dentro da ficha, que qualquer conta lê.
+    function privadoOk(d) {
+      return d.keys().hasOnly(['ownerId', 'adulto', 'nsfw', 'updatedAt'])
+        && d.ownerId is string
+        && mapa(d, 'adulto', 5) && mapa(d, 'nsfw', 12)
+        && (!('nsfw' in d) || d.nsfw.get('galeria', []).size() <= 8)
+        && texto(d.get('adulto', {}), 'fetiches', 3000) && texto(d.get('adulto', {}), 'limites', 3000);
+    }
+    // O bônus da aba adulta é dado pela mestragem.
+    function bonusPSIgual(d, r) {
+      return d.get('nsfw', {}).get('bonusPS', 0) == r.get('nsfw', {}).get('bonusPS', 0);
+    }
+    function donoDaFicha(id) {
+      return exists(/databases/$(database)/documents/egide_personagens/$(id))
+        && get(/databases/$(database)/documents/egide_personagens/$(id)).data.ownerId == request.auth.uid;
+    }
+    match /egide_privado/{id} {
+      allow read: if mestre() || (logado() && resource.data.ownerId == request.auth.uid);
+      allow create: if privadoOk(request.resource.data) && id.size() <= 80
+        && (mestre() || (criaComoDono() && donoDaFicha(id) && request.resource.data.get('nsfw', {}).get('bonusPS', 0) == 0));
+      allow update: if privadoOk(request.resource.data)
+        && (mestre() || (dono() && mantemDono() && bonusPSIgual(request.resource.data, resource.data)));
+      allow delete: if dono() || mestre();
+    }
+
     // Configuração da mesa (perguntas da aba NSFW): todos leem, só a mestragem escreve.
     match /egide_config/{id} {
       allow read: if logado();
@@ -337,7 +363,9 @@ service cloud.firestore {
     // Log de alterações das fichas: todos leem; cada um grava as próprias entradas; ninguém edita (só a mestragem apaga).
     match /egide_alteracoes/{id} {
       allow read: if logado();
+      // O nome no log é o da própria conta (ninguém assina como outra pessoa); a mestragem pode rotular scripts.
       allow create: if logado() && request.resource.data.quemUid == request.auth.uid
+        && (mestre() || request.resource.data.quem == request.auth.token.email.split('@')[0])
         && request.resource.data.keys().hasOnly(['id', 'fichaId', 'ficha', 'quem', 'quemUid', 'quando', 'mudancas', 'papel', 'comando', 'pagina'])
         && request.resource.data.mudancas is list && request.resource.data.mudancas.size() <= 60
         && (!('comando' in request.resource.data) || texto(request.resource.data, 'comando', 400))
