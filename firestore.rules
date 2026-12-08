@@ -7,11 +7,12 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     function logado() { return request.auth != null; }
 
-    // Mestre: só estes dois e-mails exatos.
+    // Mestre: só estas contas, pelo UID (identidade fixa da conta).
+    // Antes era pelo e-mail, e o site cria conta sozinho para qualquer nome de usuário: se o e-mail
+    // admin@ ou mestre@ ainda não existisse, qualquer pessoa digitando "admin" virava mestre.
+    // Para dar mestre a outra conta, ponha o UID dela aqui (Firebase › Authentication › Usuários).
     function mestre() {
-      return logado()
-        && request.auth.token.email != null
-        && request.auth.token.email.lower() in ['admin@beyonddepths.com', 'mestre@beyonddepths.com'];
+      return logado() && request.auth.uid in ['IpASzdRz2mQon2abW7sNTKMbxCd2'];
     }
 
     // Dono do documento que já existe.

@@ -257,10 +257,15 @@
     return state.db.collection(COLECOES[col]).doc(itemId).delete();
   }
 
+  const RESERVADOS_PREFIXO = ['admin', 'mestre', 'mestra', 'narrador', 'moderador', 'staff', 'suporte'];
+  const RESERVADOS_EXATOS = ['bot', 'mod', 'root', 'egide', 'sistema'];
   function login(usuario, senha) {
     if (state.local) return Promise.resolve();
     const email = `${usuario.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}@beyonddepths.com`;
+    const nome = email.split('@')[0];
     return state.auth.signInWithEmailAndPassword(email, senha).catch((err) => {
+      // Nomes da staff/bot nunca são criados pelo site (evita alguém "virar" admin digitando o nome).
+      if (RESERVADOS_EXATOS.includes(nome) || RESERVADOS_PREFIXO.some((r) => nome.startsWith(r))) throw err;
       if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
         return state.auth.createUserWithEmailAndPassword(email, senha);
       }
