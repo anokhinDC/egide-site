@@ -265,6 +265,9 @@
     if (!item.id) item.id = id(col.slice(0, 2));
     item.updatedAt = Date.now();
     const atual = state.data[col].find((x) => x.id === item.id);
+    // Última atividade de verdade (PV, treino, compra, edição...). Rotinas automáticas (salário,
+    // conversão de regras) não contam: é isso que decide se a ficha vai para "Arquivadas".
+    if (col === 'personagens' && !/^Automático/i.test(comandoAgora())) item.ativoEm = Date.now();
     if (col === 'personagens' && canEdit(col, atual || null)) registrarAlteracao(atual, item);
     if (!canEdit(col, atual || null)) {
       LD.ui && LD.ui.toast('Sem permissão para editar isso.', 'erro');

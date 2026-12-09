@@ -131,7 +131,14 @@
     // Salário cai sozinho: quem pode editar a ficha grava o depósito das semanas que faltam.
     LD.store.list('personagens').filter((x) => (LD.store.isMaster() || x.ownerId === meu) && R.semanasDeSalario(x))
       .forEach((x) => { const y = clone(x); R.pagarSalario(y); LD.store.acao('Automático: salário das semanas em atraso'); LD.store.save('personagens', y); });
-    const lista = (st.filtro === 'minhas' && !LD.store.state.local ? todos.filter((x) => x.ownerId === meu) : todos)
+    // Arquivadas: fichas sem nenhuma atividade (PV, treino, edição) há mais de 7 dias.
+    // Voltam sozinhas para "Todas" quando alguém mexe nelas ou treina.
+    const ativas = todos.filter((x) => !arquivada(x));
+    const arquivadas = todos.filter(arquivada);
+    const base = LD.store.state.local ? todos
+      : st.filtro === 'minhas' ? todos.filter((x) => x.ownerId === meu)
+      : st.filtro === 'arquivadas' ? arquivadas : ativas;
+    const lista = base
       .sort((a, b) => titulo(a).localeCompare(titulo(b), 'pt-BR', { sensitivity: 'base', numeric: true }));
     const filtrar = () => {
       const q = semAcento(st.busca);
@@ -139,6 +146,8 @@
     };
     const grade = () => {
       const vis = filtrar();
+      if (!lista.length && st.filtro === 'arquivadas') return '<div class="empty">Nenhuma ficha arquivada: todas tiveram atividade nos últimos 7 dias.</div>';
+      if (!lista.length && st.filtro === 'todas') return '<div class="empty">Nenhuma ficha com atividade nos últimos 7 dias. Veja em Arquivadas.</div>';
       if (!lista.length) return `<div class="empty">Nenhum herói ainda.<br><button class="btn" data-novo style="margin-top:14px">Criar o primeiro</button></div>`;
       return vis.length ? `<div class="grid cards">${vis.map(cardFicha).join('')}</div>` : `<div class="empty">Nenhum herói com “${esc(st.busca)}”.</div>`;
     };
@@ -153,7 +162,8 @@
       <div class="fichas-filtros">
         ${LD.store.state.local ? '' : `<div class="chips">
           <button class="chip ${st.filtro === 'minhas' ? 'on' : ''}" data-f="minhas">Minhas</button>
-          <button class="chip ${st.filtro === 'todas' ? 'on' : ''}" data-f="todas">Todas</button></div>`}
+          <button class="chip ${st.filtro === 'todas' ? 'on' : ''}" data-f="todas">Todas · ${ativas.length}</button>
+          <button class="chip ${st.filtro === 'arquivadas' ? 'on' : ''}" data-f="arquivadas" title="Sem PV, treino ou edição há mais de 7 dias">Arquivadas · ${arquivadas.length}</button></div>`}
         <input type="search" class="busca-fichas" data-busca placeholder="🔍 Buscar por nome, codinome ou jogador" value="${esc(st.busca || '')}" aria-label="Buscar personagem">
       </div>
       <div data-grade>${grade()}</div>`;
@@ -173,6 +183,10 @@
     ligarGrade();
     main.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { st.filtro = b.dataset.f; renderLista(main); }));
   }
+
+  const SETE_DIAS = 7 * 24 * 60 * 60 * 1000;
+  function atividade(f) { return Math.max(Number(f.ativoEm) || 0, Number((f.treino || {}).em) || 0); }
+  function arquivada(f) { return Date.now() - atividade(f) > SETE_DIAS; }
 
   function cardFicha(f) {
     const c = R.calc(f);
@@ -234,7 +248,7 @@
     st.ultAlt = ultAlt ? `Última mudança: ${quemMostra(ultAlt.quem)}, ${new Date(ultAlt.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} (${ultAlt.mudancas.slice(0, 2).join('; ')})` : '';
     if (editar && !st.aluguelVisto) { st.aluguelVisto = {}; }
     if (editar && f.aprovada && !st.aluguelVisto[id]) { st.aluguelVisto[id] = true; cobrarAluguel(f); }
-    if (editar && R.semanasDeSalario(f)) { const y = clone(LD.store.get('personagens', id) || f); if (R.pagarSalario(y)) LD.store.save('personagens', y); }
+    if (editar && R.semanasDeSalario(f)) { const y = clone(LD.store.get('personagens', id) || f); if (R.pagarSalario(y)) { LD.store.acao('Automático: salário das semanas em atraso'); LD.store.save('personagens', y); } }
     if (!st.aba[id]) st.aba[id] = c.avisos.some((a) => !a.leve) && editar && !f.aprovada ? 'construcao' : 'jogar';
     const aba = st.aba[id];
     const o = LD.byKey(LD.ORIGENS, f.origem);
