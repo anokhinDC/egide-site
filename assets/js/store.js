@@ -131,10 +131,16 @@
     const fonte = isMaster() ? base : base.where('ownerId', '==', state.user.uid);
     state.privadoPronto = false;
     state.privadoErro = false;
-    unsub.push(fonte.onSnapshot(
+    // includeMetadataChanges: com o cache do navegador ligado, a primeira resposta vem do cache e, se o
+    // servidor tiver o mesmo conteúdo, o Firestore não manda outra. Sem isso a aba adulta nunca "chegava"
+    // para os jogadores (o mestre via porque o cache dele estava vazio).
+    unsub.push(fonte.onSnapshot({ includeMetadataChanges: true },
       (snap) => {
-        // Só confia no que veio do servidor (o cache local pode estar vazio ou velho).
-        if (snap.metadata.fromCache && !state.privadoPronto) return;
+        // Para GRAVAR, só confia no que veio do servidor; para MOSTRAR, o cache já serve.
+        if (snap.metadata.fromCache && !state.privadoPronto) {
+          snap.docs.forEach((d) => { state.privado[d.id] = d.data(); }); mesclarPrivado(); emit();
+          return;
+        }
         state.privado = {}; snap.docs.forEach((d) => { state.privado[d.id] = d.data(); });
         state.privadoPronto = true; mesclarPrivado(); emit();
       },
