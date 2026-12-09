@@ -118,6 +118,9 @@
       }
     ));
   }
+  function statusPrivado() {
+    return state.privadoErro ? 'erro: ' + state.privadoErro : state.privadoPronto ? 'ok' : 'carregando';
+  }
   function mesclarPrivado() {
     state.data.personagens.forEach((f) => {
       const p = state.privado[f.id];
@@ -144,8 +147,32 @@
         state.privado = {}; snap.docs.forEach((d) => { state.privado[d.id] = d.data(); });
         state.privadoPronto = true; mesclarPrivado(); emit();
       },
-      (err) => { state.privadoErro = true; console.warn('Aba adulta (egide_privado) indisponível.', err && err.code); }));
+      (err) => {
+        state.privadoErro = (err && err.code) || 'erro';
+        console.warn('Aba adulta (egide_privado) indisponível pela busca; lendo ficha por ficha.', err && err.code);
+        ouvirPrivadoPorFicha();
+      }));
   }
+  // Plano B: lê a aba adulta de cada ficha do jogador pelo ID (a regra confere o dono documento a documento).
+  const privadoPorFicha = new Set();
+  function ouvirPrivadoPorFicha() {
+    if (!state.db || !state.user) return;
+    const minhas = state.data.personagens.filter((f) => f.ownerId === state.user.uid);
+    let faltam = minhas.length;
+    if (!faltam) { state.privadoPronto = true; emit(); }
+    minhas.forEach((f) => {
+      if (privadoPorFicha.has(f.id)) return;
+      privadoPorFicha.add(f.id);
+      unsub.push(state.db.collection(COL_PRIVADO).doc(f.id).onSnapshot(
+        (d) => {
+          if (d.exists) state.privado[f.id] = d.data(); else delete state.privado[f.id];
+          if (--faltam <= 0) state.privadoPronto = true;
+          state.privadoErro = false; mesclarPrivado(); emit();
+        },
+        (err) => { state.privadoErro = (err && err.code) || 'erro'; console.warn('Aba adulta da ficha', f.id, err && err.code); emit(); }));
+    });
+  }
+
   function need(...cols) {
     cols.forEach((c) => { pedidas.add(c); if (!state.local) ouvir(c); });
   }
@@ -382,7 +409,7 @@
   }
 
   LD.store = {
-    state, init, save, remove, login, logout, isMaster, canEdit, semear, semearFaltantes, exportar, importar, newId: id, uid, userName, acao,
+    state, init, save, remove, login, logout, isMaster, canEdit, semear, semearFaltantes, exportar, importar, newId: id, uid, userName, acao, statusPrivado,
     on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     get: (col, itemId) => state.data[col].find((x) => x.id === itemId)
       || (col === 'itens' && LD.seed ? LD.seed.itens.find((x) => x.id === itemId) : undefined),

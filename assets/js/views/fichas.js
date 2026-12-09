@@ -1307,7 +1307,11 @@
         <span class="t-n">${esc(t.nome)}</span><span class="tag ${sinalTxt === '+' ? 'ok' : 'gold'}">${sinalTxt}${t.custo || t.ps} PS</span><span class="t-e">${esc(t.efeito)}</span>
         ${on && t.detalhe ? `<input class="sx-det" data-sx-det="${t.key}" value="${esc(X.d.detalhes[t.key] || '')}" placeholder="Qual?" ${editar ? '' : 'disabled'}>` : ''}</label>`;
     };
-    el.innerHTML = `
+    const stPriv = LD.store.statusPrivado ? LD.store.statusPrivado() : 'ok';
+    const avisoPriv = stPriv === 'ok' ? '' : `<div class="empty" style="margin-bottom:12px">${stPriv === 'carregando'
+      ? 'Carregando a aba adulta… se ficar vazia, recarregue a página.'
+      : `A aba adulta não carregou (${esc(stPriv)}). Mande print disto para a mestragem.`}</div>`;
+    el.innerHTML = avisoPriv + `
       <div class="nsfw">
         <div class="subsect"><span>Pontos Sexy</span><span class="tag ${X.livres < 0 ? 'bad' : 'gold'}">${X.gastos} / ${X.total} PS</span></div>
         ${X.avisos.length ? `<div class="falta"><ol>${X.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ol></div>` : ''}
