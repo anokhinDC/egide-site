@@ -37,7 +37,7 @@
   const forceLocal = /[?&]local=1/.test(location.search);
 
   const state = {
-    db: null, auth: null, user: null, local: true, ready: false, negadas: [], privado: {},
+    db: null, auth: null, user: null, local: true, ready: false, negadas: [], privado: {}, privadoPronto: false,
     data: { personagens: [], poderes: [], itens: [], alteracoes: [], config: [] }
   };
 
@@ -129,9 +129,16 @@
     if (!state.db || !state.user) return;
     const base = state.db.collection(COL_PRIVADO);
     const fonte = isMaster() ? base : base.where('ownerId', '==', state.user.uid);
+    state.privadoPronto = false;
+    state.privadoErro = false;
     unsub.push(fonte.onSnapshot(
-      (snap) => { state.privado = {}; snap.docs.forEach((d) => { state.privado[d.id] = d.data(); }); mesclarPrivado(); emit(); },
-      (err) => console.warn('Aba adulta (egide_privado) indisponível: publique as regras novas do Firestore.', err && err.code)));
+      (snap) => {
+        // Só confia no que veio do servidor (o cache local pode estar vazio ou velho).
+        if (snap.metadata.fromCache && !state.privadoPronto) return;
+        state.privado = {}; snap.docs.forEach((d) => { state.privado[d.id] = d.data(); });
+        state.privadoPronto = true; mesclarPrivado(); emit();
+      },
+      (err) => { state.privadoErro = true; console.warn('Aba adulta (egide_privado) indisponível.', err && err.code); }));
   }
   function need(...cols) {
     cols.forEach((c) => { pedidas.add(c); if (!state.local) ouvir(c); });
@@ -254,7 +261,18 @@
     PRIVADOS.forEach((k) => { if (k in publico) { priv[k] = publico[k]; delete publico[k]; temPriv = true; } });
     const ref = state.db.collection(COLECOES.personagens).doc(clean.id);
     const erro = (e) => { console.error(e); LD.ui && LD.ui.toast('Erro ao salvar: ' + e.message, 'erro'); throw e; };
+    // A aba adulta só é gravada depois que a versão privada chegou do servidor. Antes disso, o que está na
+    // memória pode ser o modelo vazio da ficha, e gravá-lo apagaria a aba adulta de verdade.
+    // Nesse caso salva só o resto da ficha (merge: não mexe na aba adulta em lugar nenhum).
+    if (!state.privadoPronto) {
+      return ref.set(publico, { merge: true }).then(() => clean).catch(erro);
+    }
     if (!temPriv) return ref.set(publico).then(() => clean).catch(erro);
+    // Nada mudou na aba adulta: não regrava a parte privada.
+    const antes = state.privado[clean.id];
+    if (antes && PRIVADOS.every((k) => JSON.stringify(antes[k] === undefined ? null : antes[k]) === JSON.stringify(priv[k] === undefined ? null : priv[k]))) {
+      return ref.set(publico).then(() => clean).catch(erro);
+    }
     // As duas partes vão juntas, num lote só: a tela atualiza na hora e não "pisca" de volta
     // (antes a ficha esperava o servidor confirmar a parte privada, e um retrato velho da ficha
     // chegava no meio e desfazia o clique, como no "Aprovar" que aparecia e sumia).
