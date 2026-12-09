@@ -4,6 +4,18 @@
  * inventário e história.
  */
 (function () {
+  // Imagem por link só de sites conhecidos (a mesma lista do Content-Security-Policy do index.html):
+  // um link de site desconhecido pode ser um "image logger" que pega o IP de quem abre a ficha.
+  const HOSTS_IMAGEM = ['cdn.discordapp.com', 'media.discordapp.net', 'images-ext-1.discordapp.net', 'images-ext-2.discordapp.net', 'i.imgur.com', 'i.ibb.co', 'i.pinimg.com', '*.googleusercontent.com', 'upload.wikimedia.org', 'media.tenor.com', '*.giphy.com', 'cdn.donmai.us', 'wimg.rule34.xxx', '*.rule34.xxx', 'pbs.twimg.com', 'i.redd.it', 'preview.redd.it', 'static.wikia.nocookie.net', 'files.catbox.moe'];
+  const AVISO_LINK = 'Use imagem enviada do computador ou link do Discord, Imgur, Pinterest, Tenor, Giphy, Reddit, Twitter ou Wikimedia.';
+  function linkDeImagemOk(v) {
+    try {
+      const u = new URL(v);
+      if (u.protocol !== 'https:') return false;
+      return HOSTS_IMAGEM.some((h) => h.startsWith('*.') ? u.host.endsWith(h.slice(1)) : u.host === h);
+    } catch (e) { return false; }
+  }
+
   const LD = window.LD;
   const { keep, esc, sinal, field, input, textarea, select, checkbox, stepper, bindSteppers, pips, classeTag } = LD.ui;
   const R = LD.rules;
@@ -723,7 +735,7 @@
     const fileIn = el.querySelector('[data-retrato-file]');
     if (fileIn) fileIn.addEventListener('change', () => { const arq = fileIn.files[0]; if (arq) reduzirImagem(arq).then((url) => mudar(f.id, (x) => { x.retrato = url; })).catch(() => LD.ui.toast('Não deu para ler a imagem.', 'erro')); });
     const urlIn = el.querySelector('[data-retrato-url]');
-    if (urlIn) urlIn.addEventListener('change', () => { const v = urlIn.value.trim(); if (!v || /^https?:\/\//.test(v)) mudar(f.id, (x) => { x.retrato = v; }); else LD.ui.toast('O link precisa começar com https://', 'erro'); });
+    if (urlIn) urlIn.addEventListener('change', () => { const v = urlIn.value.trim(); if (!v || linkDeImagemOk(v)) mudar(f.id, (x) => { x.retrato = v; }); else LD.ui.toast(AVISO_LINK, 'erro'); });
     const tirar = el.querySelector('[data-retrato-tirar]');
     if (tirar) tirar.addEventListener('click', () => mudar(f.id, (x) => { x.retrato = ''; }));
     el.querySelectorAll('[data-arq]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => { x.arquetipo = b.dataset.arq; })));
@@ -1332,7 +1344,7 @@
       Promise.all(arqs.map((a) => reduzirImagem(a, 640))).then((urls) => mudar(f.id, (x) => { x.nsfw.galeria = x.nsfw.galeria.concat(urls).slice(0, MAX_GALERIA); })).catch(() => LD.ui.toast('Não deu para ler a imagem.', 'erro'));
     });
     const ga = el.querySelector('[data-gal-add]');
-    if (ga) ga.addEventListener('click', () => { const v = el.querySelector('[data-gal-url]').value.trim(); if (!/^https?:\/\//.test(v)) { LD.ui.toast('O link precisa começar com https://', 'erro'); return; } mudar(f.id, (x) => { x.nsfw.galeria = x.nsfw.galeria.concat(v).slice(0, MAX_GALERIA); }); });
+    if (ga) ga.addEventListener('click', () => { const v = el.querySelector('[data-gal-url]').value.trim(); if (!linkDeImagemOk(v)) { LD.ui.toast(AVISO_LINK, 'erro'); return; } if (!/^https?:\/\//.test(v)) { LD.ui.toast('O link precisa começar com https://', 'erro'); return; } mudar(f.id, (x) => { x.nsfw.galeria = x.nsfw.galeria.concat(v).slice(0, MAX_GALERIA); }); });
     const cb = el.querySelector('[data-nsfw-cfg]');
     if (cb) cb.addEventListener('click', () => LD.ui.openDrawer({
       eyebrow: 'NSFW · para todas as fichas', title: 'Perguntas e marcações',

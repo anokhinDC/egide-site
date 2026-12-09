@@ -2,6 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <!-- Segurança: só carrega script do próprio site e do Firebase, e imagem só de sites conhecidos
+       (impede "image logger" que captura o IP de quem abre uma ficha). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net https://images-ext-1.discordapp.net https://images-ext-2.discordapp.net https://i.imgur.com https://i.ibb.co https://i.pinimg.com https://*.googleusercontent.com https://upload.wikimedia.org https://media.tenor.com https://*.giphy.com https://cdn.donmai.us https://wimg.rule34.xxx https://*.rule34.xxx https://pbs.twimg.com https://i.redd.it https://preview.redd.it https://static.wikia.nocookie.net https://files.catbox.moe; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com; frame-src https://beyon-depths.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- O visual é de papel claro: impede o "modo escuro automático" do navegador e de extensões de escurecer o site. -->
   <meta name="color-scheme" content="only light">
@@ -26,19 +30,19 @@
     <main class="main" data-main></main>
   </div>
 
-  <script src="assets/js/regras.js?v=20261208b"></script>
-  <script src="assets/js/prontos.js?v=20261208b"></script>
-  <script src="assets/js/catalogo.js?v=20261208b"></script>
-  <script src="assets/js/sexy.js?v=20261208b"></script>
-  <script src="assets/js/ui.js?v=20261208b"></script>
-  <script src="assets/js/alteracoes.js?v=20261208b"></script>
-  <script src="assets/js/store.js?v=20261208b"></script>
-  <script src="assets/js/views/fichas.js?v=20261208b"></script>
-  <script src="assets/js/views/poderes.js?v=20261208b"></script>
-  <script src="assets/js/views/arsenal.js?v=20261208b"></script>
-  <script src="assets/js/views/catalogo.js?v=20261208b"></script>
-  <script src="assets/js/views/oficina.js?v=20261208b"></script>
-  <script src="assets/js/views/codice.js?v=20261208b"></script>
-  <script src="assets/js/app.js?v=20261208b"></script>
+  <script src="assets/js/regras.js?v=20261208c"></script>
+  <script src="assets/js/prontos.js?v=20261208c"></script>
+  <script src="assets/js/catalogo.js?v=20261208c"></script>
+  <script src="assets/js/sexy.js?v=20261208c"></script>
+  <script src="assets/js/ui.js?v=20261208c"></script>
+  <script src="assets/js/alteracoes.js?v=20261208c"></script>
+  <script src="assets/js/store.js?v=20261208c"></script>
+  <script src="assets/js/views/fichas.js?v=20261208c"></script>
+  <script src="assets/js/views/poderes.js?v=20261208c"></script>
+  <script src="assets/js/views/arsenal.js?v=20261208c"></script>
+  <script src="assets/js/views/catalogo.js?v=20261208c"></script>
+  <script src="assets/js/views/oficina.js?v=20261208c"></script>
+  <script src="assets/js/views/codice.js?v=20261208c"></script>
+  <script src="assets/js/app.js?v=20261208c"></script>
 </body>
 </html>
