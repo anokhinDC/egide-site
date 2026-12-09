@@ -255,8 +255,14 @@
     const ref = state.db.collection(COLECOES.personagens).doc(clean.id);
     const erro = (e) => { console.error(e); LD.ui && LD.ui.toast('Erro ao salvar: ' + e.message, 'erro'); throw e; };
     if (!temPriv) return ref.set(publico).then(() => clean).catch(erro);
-    return state.db.collection(COL_PRIVADO).doc(clean.id).set(priv)
-      .then(() => { state.privado[clean.id] = priv; return ref.set(publico); })
+    // As duas partes vão juntas, num lote só: a tela atualiza na hora e não "pisca" de volta
+    // (antes a ficha esperava o servidor confirmar a parte privada, e um retrato velho da ficha
+    // chegava no meio e desfazia o clique, como no "Aprovar" que aparecia e sumia).
+    state.privado[clean.id] = priv;
+    const lote = state.db.batch();
+    lote.set(state.db.collection(COL_PRIVADO).doc(clean.id), priv);
+    lote.set(ref, publico);
+    return lote.commit()
       .catch((e) => { console.warn('Aba adulta não foi para o lugar privado; salvando como antes.', e && e.code); return ref.set(clean); })
       .then(() => clean).catch(erro);
   }
