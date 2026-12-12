@@ -236,6 +236,8 @@ service cloud.firestore {
         && d.get('creditos', 0) == 0 && d.get('salario', 0) == 0 && d.get('inicialFixo', null) == null
         && (d.get('bonus', null) == null || d.bonus == {'pt': 0, 'pp': 0, 'det': 0})
         && d.get('novaEgide', false) == false
+        && d.get('potencial', {}).get('dados', []).size() == 0 && !d.get('potencial', {}).get('abriuMao', false)
+        && d.get('potencial', {}).get('resultado', '') == ''
         && d.get('campanha', {}).get('patrulhas', 0) == 0 && d.get('campanha', {}).get('reputacao', 0) == 0;
     }
     // Depois da aprovação, o jogador só soma: não tira poder, feitiço, qualidade, defeito ou aumento, nem baixa atributo ou perícia.
@@ -260,6 +262,32 @@ service cloud.firestore {
         && n.get('INT', 0) >= o.get('INT', 0) && n.get('VON', 0) >= o.get('VON', 0) && n.get('PRE', 0) >= o.get('PRE', 0);
     }
     // Depois da aprovação, Origem e Potencial ficam travados para o jogador.
+    // Rolagem de Potencial no site (desde 12/12): no máximo 2 rolagens, só somando.
+    // 1ª: dados [x]. Ficar com ela: fechado = true (Fé no Destino). Abrir mão: dados [x, y], vale y,
+    // abriuMao = true e Fé no Destino falsa para sempre. Resultado antigo (do bot) só a mestragem muda.
+    function d100Ok(v) { return v is int && v >= 1 && v <= 100; }
+    function potencialDono(d, r) {
+      let p = d.get('potencial', {});
+      let q = r.get('potencial', {});
+      let pd = p.get('dados', []);
+      let qd = q.get('dados', []);
+      let semMudar = p == q || (!('potencial' in r) && p == {'resultado': '', 'rolagens': 1});
+      let primeira = q.get('resultado', '') == '' && qd.size() == 0 && !q.get('fechado', false)
+        && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site'])
+        && pd.size() == 1 && d100Ok(pd[0]) && p.get('resultado', 0) == pd[0] && p.get('rolagens', 0) == 1;
+      let ficar = qd.size() == 1 && !q.get('fechado', false) && !q.get('abriuMao', false)
+        && p.get('dados', []) == qd && p.get('resultado', 0) == q.get('resultado', -1) && p.get('rolagens', 0) == q.get('rolagens', -1)
+        && p.get('fechado', false) == true && !p.get('abriuMao', false)
+        && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site', 'fechado']);
+      let segunda = qd.size() == 1 && !q.get('fechado', false)
+        && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site', 'abriuMao', 'fechado'])
+        && pd.size() == 2 && pd[0] == qd[0] && d100Ok(pd[1]) && p.get('resultado', 0) == pd[1] && p.get('rolagens', 0) == 2
+        && p.get('abriuMao', false) == true && p.get('fechado', false) == true;
+      return (semMudar || primeira || ficar || segunda)
+        // Abriu mão uma vez: a Fé no Destino nunca mais volta (nem trocando de Origem).
+        && (!q.get('abriuMao', false) || (p.get('abriuMao', false) == true && d.get('feNoDestino', false) == false))
+        && (!p.get('abriuMao', false) || d.get('feNoDestino', false) == false);
+    }
     function potencialTravado(d, r) {
       return r.get('aprovada', false) != true
         || (d.get('origem', '') == r.get('origem', '') && d.get('potencial', null) == r.get('potencial', null) && d.get('feNoDestino', false) == r.get('feNoDestino', false));
@@ -323,6 +351,7 @@ service cloud.firestore {
           || (dono() && mantemDono()
             && camposDaMestragemIguais(request.resource.data, resource.data)
             && potencialTravado(request.resource.data, resource.data)
+            && potencialDono(request.resource.data, resource.data)
             && evolucaoSoSobe(request.resource.data, resource.data)
             && dinheiroOk(request.resource.data, resource.data)
             && treinoOk(request.resource.data, resource.data))

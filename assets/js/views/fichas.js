@@ -78,11 +78,12 @@
   }
   const clone = (x) => JSON.parse(JSON.stringify(x));
   function ficha(id) { const f = LD.store.get('personagens', id); return f ? normalizar(clone(f)) : null; }
-  function mudar(id, fn) {
+  function mudar(id, fn, opts) {
     const f = ficha(id);
     if (!f) return Promise.resolve();
     const saldo = (x) => { const c = R.calc(x); return { PT: c.ptLivres, PP: c.ppLivres, Atributos: LD.PONTOS_DE_ATRIBUTO - LD.ATRIBUTOS.reduce((s, a) => s + num((x.atributos || {})[a.key]), 0) }; };
-    const antes = LD.store.isMaster() ? null : saldo(JSON.parse(JSON.stringify(f)));
+    // A Rolagem de Potencial não passa pelo saldo: o dado pode dar menos PT/PP do que a pessoa já gastou.
+    const antes = (LD.store.isMaster() || (opts && opts.semSaldo)) ? null : saldo(JSON.parse(JSON.stringify(f)));
     fn(f);
     if (antes) {
       const depois = saldo(f);
@@ -774,14 +775,7 @@
       <div class="subsect"><span>Potencial</span></div>
       ${!o ? '<p class="muted">Escolha a Origem primeiro.</p>' : o.rola ? `
         <div class="pot-box panel">
-          <div class="row">
-            ${field('Resultado do !egide-potencial', input('potencial.resultado', f.potencial.resultado, `type="number" min="1" max="100" class="big" ${trava ? 'disabled' : ''}`), 'O número que o bot deu.')}
-            <div class="pot-out">
-              ${c.pot.rolou ? `<div class="pot-name">${esc(c.pot.emoji)} ${esc(c.pot.nome)}</div><div class="small">Resultado ${adj}${adj !== num(f.potencial.resultado) ? ` (ajustado pela Origem: ${o.somaRolagem ? '+15' : 'Linhagem'})` : ''} · ${c.pot.pp} PP · +${c.pot.pt} PT${c.pot.det ? ' · +1 Determinação' : ''}</div>${c.pot.preco ? `<div class="warn small">Preço: ${esc(c.pot.preco)}</div>` : ''}` : '<div class="muted italic">Sem resultado ainda.</div>'}
-            </div>
-          </div>
-          ${checkbox('feNoDestino', f.feNoDestino, `Fiquei com a primeira rolagem: Fé no Destino (+${LD.FE_NO_DESTINO} PT)`, trava ? 'disabled' : '')}
-          ${LD.store.state.local ? '<button class="btn plain" data-simular style="margin-left:18px">Simular rolagem (só no modo local)</button>' : ''}
+          ${blocoRolagem(f, c, o, adj, trava)}
         </div>
         <details class="ref"><summary>Ver a tabela de Potencial</summary><table class="tbl pot-tbl"><thead><tr><th>Resultado</th><th>Potencial</th><th>Chance</th><th>PP</th><th>PT extra</th><th>Preço</th></tr></thead><tbody>
         ${LD.FAIXAS.map((x) => `<tr class="${c.pot.faixa === x ? 'hi' : ''}"><td>${String(x.min).padStart(2, '0')}–${x.max}</td><td>${x.emoji} ${esc(x.nome)}</td><td>${x.chance}</td><td>${x.pp}</td><td>${x.pt ? '+' + x.pt : '—'}</td><td class="small">${esc(x.preco || '—')}</td></tr>`).join('')}
@@ -813,12 +807,67 @@
     });
     const lend = el.querySelector('[name="lendarios"]');
     if (lend) lend.addEventListener('change', () => mudar(f.id, (x) => { x.recursosOpcao = lend.checked ? 'lendarios' : ''; }));
-    const sim = el.querySelector('[data-simular]');
-    if (sim) sim.addEventListener('click', () => {
-      const a = 1 + Math.floor(Math.random() * 100);
-      LD.ui.registrarRolagem({ titulo: 'Potencial (simulado)', total: a, detalhe: `1d100 [${a}]` });
-      mudar(f.id, (x) => { x.potencial.resultado = a; });
+    const rolar = el.querySelector('[data-pot-rolar]');
+    if (rolar) rolar.addEventListener('click', () => rolarPotencial(f));
+    const ficar = el.querySelector('[data-pot-ficar]');
+    if (ficar) ficar.addEventListener('click', () => {
+      if (!LD.ui.confirmar('Ficar com este resultado? A Rolagem de Potencial fecha aqui, e você ganha Fé no Destino (+' + LD.FE_NO_DESTINO + ' PT).')) return;
+      LD.store.acao('Ficou com a primeira Rolagem de Potencial (Fé no Destino)');
+      mudar(f.id, (x) => { x.potencial.fechado = true; x.feNoDestino = true; }, { semSaldo: true });
     });
+    const abrir = el.querySelector('[data-pot-abrir]');
+    if (abrir) abrir.addEventListener('click', () => {
+      if (!LD.ui.confirmar('Abrir mão desta rolagem? A segunda vale de qualquer jeito, mesmo se for pior, e a Fé no Destino some para sempre, mesmo se você trocar de Origem depois.')) return;
+      rolarPotencial(f);
+    });
+    const zerar = el.querySelector('[data-pot-zerar]');
+    if (zerar) zerar.addEventListener('click', () => {
+      if (!LD.ui.confirmar('Zerar a Rolagem de Potencial desta ficha? A pessoa poderá rolar de novo (até 2 vezes) e a Fé no Destino volta.')) return;
+      LD.store.acao('Mestragem zerou a Rolagem de Potencial');
+      mudar(f.id, (x) => { x.potencial = { resultado: '', rolagens: 1 }; x.feNoDestino = true; }, { semSaldo: true });
+    });
+  }
+
+  // 1d100 justo (sem viés de módulo), com o gerador de números do navegador.
+  function d100() {
+    const buf = new Uint32Array(1);
+    const lim = Math.floor(0x100000000 / 100) * 100;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= lim);
+    return 1 + (buf[0] % 100);
+  }
+  // Rolagem de Potencial no site: no máximo 2 rolagens. Rolar a segunda é abrir mão da primeira (e da Fé no Destino, para sempre).
+  function rolarPotencial(f) {
+    const dados = (f.potencial && f.potencial.dados) || [];
+    if (dados.length >= 2 || (f.potencial && f.potencial.fechado)) return;
+    const a = d100();
+    const segunda = dados.length === 1;
+    LD.ui.registrarRolagem({ titulo: segunda ? 'Potencial · 2ª rolagem (a que vale)' : 'Potencial · 1ª rolagem', total: a, detalhe: `1d100 [${a}]` });
+    LD.store.acao(segunda ? `Abriu mão da 1ª rolagem (${dados[0]}) e rolou o Potencial de novo: 1d100 [${a}]` : `Rolou o Potencial no site: 1d100 [${a}]`);
+    mudar(f.id, (x) => {
+      const p = { resultado: a, rolagens: dados.length + 1, dados: dados.concat([a]), site: true };
+      if (segunda) { p.abriuMao = true; p.fechado = true; x.feNoDestino = false; }
+      x.potencial = p;
+    }, { semSaldo: true });
+  }
+
+  function blocoRolagem(f, c, o, adj, trava) {
+    const p = f.potencial || {};
+    const dados = p.dados || [];
+    const mestre = LD.store.isMaster();
+    const antigo = !dados.length && p.resultado !== '' && p.resultado != null;
+    const saida = c.pot.rolou ? `<div class="pot-name">${esc(c.pot.emoji)} ${esc(c.pot.nome)}</div><div class="small">Resultado ${adj}${adj !== num(p.resultado) ? ` (ajustado pela Origem: ${o.somaRolagem ? '+15' : 'Linhagem'})` : ''} · ${c.pot.pp} PP · +${c.pot.pt} PT${c.pot.det ? ' · +1 Determinação' : ''}</div>${c.pot.preco ? `<div class="warn small">Preço: ${esc(c.pot.preco)}</div>` : ''}` : '<div class="muted italic">Sem resultado ainda.</div>';
+    const historico = dados.length ? `<div class="small muted">Rolagens no site: ${dados.map((d, i) => (dados.length === 2 && i === 0) ? `<s>${d}</s>` : `<b>${d}</b>`).join(' → ')}${p.abriuMao ? ' · abriu mão da primeira' : ''}</div>` : '';
+    let acoes = '';
+    if (trava) acoes = '<p class="muted small">Ficha aprovada: o Potencial está fechado.</p>';
+    else if (antigo) acoes = '<p class="muted small">Resultado antigo, do bot. Para rolar no site, peça à mestragem para zerar.</p>';
+    else if (!dados.length) acoes = '<button class="btn-primary" data-pot-rolar>🎲 Rolar o Potencial (1d100)</button><p class="muted small">Você pode rolar até 2 vezes. Ficar com a primeira dá Fé no Destino (+' + LD.FE_NO_DESTINO + ' PT). Rolar de novo é abrir mão dela para sempre, e a segunda vale mesmo se for pior.</p>';
+    else if (dados.length === 1 && !p.fechado) acoes = '<div class="btn-row"><button class="btn-primary" data-pot-ficar>Ficar com este (Fé no Destino +' + LD.FE_NO_DESTINO + ' PT)</button><button class="btn" data-pot-abrir>Abrir mão e rolar de novo</button></div>';
+    else acoes = `<p class="small">${p.abriuMao ? '<b>Rolagem final.</b> Fé no Destino perdida para sempre.' : '<b>Rolagem final.</b> Fé no Destino: +' + LD.FE_NO_DESTINO + ' PT.'}</p>`;
+    const doMestre = mestre ? `<details class="more"><summary>Mestragem</summary><div class="row">
+        ${field('Resultado (só a mestragem)', input('potencial.resultado', p.resultado, 'type="number" min="1" max="100"'), 'Para corrigir à mão.')}
+      </div>${checkbox('feNoDestino', f.feNoDestino && !p.abriuMao, 'Fé no Destino (+' + LD.FE_NO_DESTINO + ' PT)', '')}
+      <button class="btn plain" data-pot-zerar>Zerar as rolagens desta ficha</button></details>` : '';
+    return `<div class="row"><div class="pot-out">${saida}${historico}</div></div>${acoes}${doMestre}`;
   }
 
   /* ---------- 3. Atributos ---------- */

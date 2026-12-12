@@ -906,7 +906,7 @@
 
     // Pontos
     const porNivel = treinado ? 4 : 2;
-    const fe = f.feNoDestino && pot.rolou ? FE_NO_DESTINO : 0;
+    const fe = f.feNoDestino && !(f.potencial || {}).abriuMao && pot.rolou ? FE_NO_DESTINO : 0;
     const defeitosPT = Math.min(MAX_PT_DEFEITOS, (f.defeitos || []).slice(0, MAX_DEFEITOS).reduce((s, k) => s + ((LD.byKey(DEFEITOS, k) || {}).custo || 0), 0));
     const ptTotal = 10 + pot.pt + fe + porNivel * (nivel - 1) + num((f.bonus || {}).pt) + num(f.ptTreino) + treinoDe(f).ptGanho - 2 * treinoDe(f).trocas + defeitosPT + ptDePatrulhas(f);
     const ptPericias = Object.values(f.pericias || {}).reduce((s, g) => s + custoPericia(g), 0);
@@ -1007,7 +1007,7 @@
     const out = [];
     const origem = LD.byKey(ORIGENS, f.origem);
     if (!origem) out.push({ passo: 'origem', msg: 'Escolha uma Origem.' });
-    if (origem && origem.rola && c.pot.pendente) out.push({ passo: 'potencial', msg: 'Role !egide-potencial no Discord e anote o número que saiu.' });
+    if (origem && origem.rola && c.pot.pendente) out.push({ passo: 'potencial', msg: 'Role o Potencial aqui no site, no passo Origem e Potencial.' });
     // Atributos
     const pts = f.atributos || {};
     const soma = ATRIBUTOS.reduce((s, a) => s + num(pts[a.key]), 0);
