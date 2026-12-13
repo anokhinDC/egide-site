@@ -705,3 +705,28 @@ select { font-family: var(--ui); }
 .busca-fichas:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
 .alt-cmd { margin-top: 3px; color: var(--ink); }
 .alt-cmd .caps { font-size: 10px; letter-spacing: .08em; margin-right: 6px; opacity: .7; }
+
+/* ---------- O Observatório (reforma) ---------- */
+.obs-total { font-family: var(--display); font-size: 56px; line-height: 0.9; text-align: right; }
+.obs-total small { font-size: 22px; color: var(--muted); margin-left: 6px; }
+.obs-intro p { margin: 0 0 8px; }
+.obs-filtro { margin: 16px 0 12px; }
+.btn.sm.on { background: var(--ink); color: var(--white); }
+.btn-primary.sm { padding: 4px 12px; font-size: 14px; }
+.obs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.obs-card { display: flex; flex-direction: column; gap: 10px; }
+.obs-card.feito { background: #eefbf2; }
+.obs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.obs-head h3 { margin: 0; }
+.obs-estado { margin: 0; font-style: italic; color: var(--ink-2); font-size: 14px; }
+.obs-meta-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.obs-meta-h b { font: 700 14px var(--ui); }
+.obs-meta-h small { color: var(--muted); font-weight: 600; }
+.obs-bar { height: 10px; border: 2px solid var(--ink); background: var(--white); }
+.obs-bar i { display: block; height: 100%; background: var(--yellow); }
+.obs-meta.cheia .obs-bar i { background: #3fbf6f; }
+.obs-beneficio { border-top: 2px dashed var(--ink); padding-top: 8px; }
+.obs-beneficio p { margin: 4px 0 0; font-size: 14px; }
+.obs-log summary { cursor: pointer; font: 700 13px var(--ui); }
+.obs-item { border-top: 1px solid rgba(0, 0, 0, 0.12); padding: 6px 0; font-size: 13px; }
+.obs-item p { margin: 4px 0 0; color: var(--ink-2); }

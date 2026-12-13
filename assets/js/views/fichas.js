@@ -1214,7 +1214,7 @@
         <div class="row">
           ${field('Área', select('t_area', areas.map((a) => ({ key: a.key, nome: a.nome })), form.area), `${esc(b.area.attr)} + ${esc(LD.byKey(LD.PERICIAS, b.area.pericia).nome)}`)}
           ${field('Intensidade', select('t_int', LD.INTENSIDADES.map((i) => ({ key: i.key, nome: `${i.nome} · CD ${i.cd} · ${i.marcas} Marca${i.marcas > 1 ? 's' : ''}` })), form.intensidade), esc(it.risco))}
-          ${field('Onde', select('t_lugar', LD.LUGARES_TREINO.map((l) => ({ key: l.key, nome: l.nome + (l.key && (R.valeTreino(l.areas, form.area) || R.valeTreino(l.areas, b.area.pericia)) ? ' (+2)' : '') })), form.lugar))}
+          ${field('Onde', select('t_lugar', LD.LUGARES_TREINO.map((l) => ({ key: l.key, nome: l.nome + (l.obs && !R.obsConsertado(l.obs) ? ' (em obras, sem +2)' : l.key && (R.valeTreino(l.areas, form.area) || R.valeTreino(l.areas, b.area.pericia)) ? ' (+2)' : '') })), form.lugar))}
         </div>
         <div class="row">
           ${field('d20 do chat', '<input type="number" min="1" max="20" name="t_d20" value="' + esc(form.d20) + '" placeholder="vazio: o site rola">')}

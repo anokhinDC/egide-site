@@ -17,7 +17,8 @@
   }
 
   // Cada herói da Nova Égide pega no máximo 4 itens do Arsenal do Observatório.
-  const LIMITE_OBS = 4;
+  // Itens grátis do Observatório por membro: 4, ou 7 com o Arsenal consertado (reforma do Observatório).
+  const limiteObs = () => R.limiteArsenalObs();
   // Como esta ficha consegue este item.
   function situacao(item, f, c) {
     const preco = num(item.preco);
@@ -25,7 +26,7 @@
     if (!f) return { k: 'sem', txt: R.fmtUS(preco), cls: '' };
     if (!f.aprovada) return { k: 'pendente', txt: 'Ficha não aprovada', cls: 'warn' };
     const doObs = (f.inventario || []).filter((i) => i.origem === 'observatorio').length;
-    if (item.observatorio && f.novaEgide && doObs < LIMITE_OBS) return { k: 'gratis', txt: `Grátis no Observatório (${doObs}/${LIMITE_OBS})`, cls: 'ok' };
+    if (item.observatorio && f.novaEgide && doObs < limiteObs()) return { k: 'gratis', txt: `Grátis no Observatório (${doObs}/${limiteObs()})`, cls: 'ok' };
     if (preco <= c.dinheiro) return { k: 'paga', txt: 'Dá para comprar', cls: 'ok' };
     return { k: 'longe', txt: `Faltam ${R.fmtUS(preco - c.dinheiro)}`, cls: 'bad' };
   }

@@ -426,6 +426,51 @@ service cloud.firestore {
     }
 
     // Configuração da mesa (perguntas da aba NSFW): todos leem, só a mestragem escreve.
+    // Reforma do Observatório: um documento por lugar. Todos leem. A mestragem abre as obras, libera à mão
+    // e corrige. Um membro da Nova Égide só ACRESCENTA: uma ação (texto da cena) ou uma doação, que
+    // desconta da própria ficha no mesmo lote (gastoTotal sobe exatamente o valor doado).
+    function fichaDoMembro(fid) {
+      return exists(/databases/$(database)/documents/egide_personagens/$(fid))
+        && get(/databases/$(database)/documents/egide_personagens/$(fid)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/egide_personagens/$(fid)).data.get('novaEgide', false) == true;
+    }
+    // O bot do Discord (!reforma) registra a ação em nome do dono da ficha vinculada.
+    function fichaNovaEgideDe(fid, dono) {
+      return exists(/databases/$(database)/documents/egide_personagens/$(fid))
+        && get(/databases/$(database)/documents/egide_personagens/$(fid)).data.ownerId == dono
+        && get(/databases/$(database)/documents/egide_personagens/$(fid)).data.get('novaEgide', false) == true;
+    }
+    function obsAcaoOk(d, r) {
+      let n = d.acoes.size();
+      let a = d.acoes[n - 1];
+      return d.diff(r).affectedKeys().hasOnly(['acoes', 'updatedAt'])
+        && d.acoes is list && n == r.acoes.size() + 1 && d.acoes.hasAll(r.acoes)
+        && a.keys().hasOnly(['fichaId', 'ficha', 'uid', 'texto', 'link', 'chars', 'quando'])
+        && a.texto is string && a.texto.size() >= 1 && a.texto.size() <= 6000
+        && a.chars == a.texto.size() && a.link is string && a.link.size() <= 300
+        && a.ficha is string && a.ficha.size() <= 120 && a.quando is int
+        && ((a.uid == request.auth.uid && fichaDoMembro(a.fichaId))
+          || (botDoDiscord() && fichaNovaEgideDe(a.fichaId, a.uid)));
+    }
+    function obsDoacaoOk(d, r) {
+      let n = d.doacoes.size();
+      let a = d.doacoes[n - 1];
+      let ficha = /databases/$(database)/documents/egide_personagens/$(a.fichaId);
+      return d.diff(r).affectedKeys().hasOnly(['doacoes', 'dinheiro', 'updatedAt'])
+        && d.doacoes is list && n == r.doacoes.size() + 1 && d.doacoes.hasAll(r.doacoes)
+        && a.keys().hasOnly(['fichaId', 'ficha', 'uid', 'valor', 'quando'])
+        && a.uid == request.auth.uid && a.valor is int && a.valor >= 1 && a.valor <= 1000000
+        && a.ficha is string && a.ficha.size() <= 120 && a.quando is int
+        && d.dinheiro == r.get('dinheiro', 0) + a.valor
+        && fichaDoMembro(a.fichaId)
+        && getAfter(ficha).data.get('gastoTotal', 0) == get(ficha).data.get('gastoTotal', 0) + a.valor;
+    }
+    match /egide_observatorio/{id} {
+      allow read: if logado();
+      allow create, delete: if mestre();
+      allow update: if mestre() || (logado() && (obsAcaoOk(request.resource.data, resource.data)
+        || obsDoacaoOk(request.resource.data, resource.data)));
+    }
     match /egide_config/{id} {
       allow read: if logado();
       allow write: if mestre();

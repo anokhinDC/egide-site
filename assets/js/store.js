@@ -20,11 +20,12 @@
     poderes: 'egide_poderes',
     itens: 'egide_itens',
     alteracoes: 'egide_alteracoes',
-    config: 'egide_config'
+    config: 'egide_config',
+    observatorio: 'egide_observatorio'
   };
 
   // Além do mestre, quem pode criar em cada coleção.
-  const JOGADOR_PODE_CRIAR = { personagens: true, poderes: true, itens: false, alteracoes: true, config: false };
+  const JOGADOR_PODE_CRIAR = { personagens: true, poderes: true, itens: false, alteracoes: true, config: false, observatorio: false };
 
   // Só estas contas são mestre (pelo UID, igual às regras do Firestore).
   const MESTRES_UID = ['IpASzdRz2mQon2abW7sNTKMbxCd2'];
@@ -38,7 +39,7 @@
 
   const state = {
     db: null, auth: null, user: null, local: true, ready: false, negadas: [], privado: {}, privadoPronto: false,
-    data: { personagens: [], poderes: [], itens: [], alteracoes: [], config: [] }
+    data: { personagens: [], poderes: [], itens: [], alteracoes: [], config: [], observatorio: [] }
   };
 
   const listeners = new Set();
@@ -99,7 +100,7 @@
 
   // Cada documento lido conta na cota diária do Firebase: as fichas e a config carregam ao abrir;
   // o resto só quando uma página pede (LD.store.need).
-  const INICIAIS = ['personagens', 'config'];
+  const INICIAIS = ['personagens', 'config', 'observatorio'];
   const ouvindo = new Set();
   const pedidas = new Set();
   function ouvir(col) {
@@ -380,6 +381,64 @@
     });
   }
 
+
+  // Reforma do Observatório: um documento por lugar em egide_observatorio/{id do lugar}.
+  // Os membros só acrescentam (ação ou doação); a doação desconta da ficha no mesmo lote.
+  function obsRef(localId) { return state.db.collection(COLECOES.observatorio).doc(localId); }
+  function obsLocalDoc(localId) {
+    let d = state.data.observatorio.find((x) => x.id === localId);
+    if (!d) { d = { id: localId, dinheiro: 0, acoes: [], doacoes: [], liberado: false }; state.data.observatorio.push(d); }
+    return d;
+  }
+  function obsAbrirObras() {
+    if (!isMaster()) return Promise.reject(new Error('permissão'));
+    const faltam = (LD.OBSERVATORIO_LOCAIS || []).filter((l) => !state.data.observatorio.some((d) => d.id === l.id));
+    if (state.local) { faltam.forEach((l) => obsLocalDoc(l.id)); saveLocal('observatorio'); emit(); return Promise.resolve(faltam.length); }
+    const lote = state.db.batch();
+    faltam.forEach((l) => lote.set(obsRef(l.id), { id: l.id, dinheiro: 0, acoes: [], doacoes: [], liberado: false, updatedAt: Date.now() }));
+    return lote.commit().then(() => faltam.length);
+  }
+  function obsAcao(localId, f, texto, link) {
+    const entrada = { fichaId: f.id, ficha: String(f.codinome || f.nome || 'Herói').slice(0, 120), uid: uid(),
+      texto: String(texto).slice(0, 6000), link: String(link || '').slice(0, 300), chars: 0, quando: Date.now() };
+    entrada.chars = entrada.texto.length;
+    if (state.local) { obsLocalDoc(localId).acoes.push(entrada); saveLocal('observatorio'); emit(); return Promise.resolve(entrada); }
+    return obsRef(localId).update({ acoes: firebase.firestore.FieldValue.arrayUnion(entrada), updatedAt: Date.now() })
+      .then(() => entrada).catch((e) => { console.error(e); LD.ui && LD.ui.toast('A ação não foi registrada: ' + e.message, 'erro'); throw e; });
+  }
+  function obsDoar(localId, f, valor, motivo) {
+    valor = Math.floor(Number(valor) || 0);
+    if (valor < 1) return Promise.reject(new Error('valor'));
+    const entrada = { fichaId: f.id, ficha: String(f.codinome || f.nome || 'Herói').slice(0, 120), uid: uid(), valor, quando: Date.now() };
+    const atual = state.data.personagens.find((x) => x.id === f.id);
+    const novo = JSON.parse(JSON.stringify(atual));
+    novo.gastoTotal = (Number(novo.gastoTotal) || 0) + valor;
+    novo.extrato = (novo.extrato || []).concat({ quando: Date.now(), valor: -valor, motivo: String(motivo).slice(0, 120) }).slice(-80);
+    novo.updatedAt = Date.now(); novo.ativoEm = Date.now();
+    registrarAlteracao(atual, novo);
+    const arr = state.data.personagens; arr[arr.findIndex((x) => x.id === f.id)] = novo;
+    if (state.local) {
+      const d = obsLocalDoc(localId); d.doacoes.push(entrada); d.dinheiro = (Number(d.dinheiro) || 0) + valor;
+      saveLocal('observatorio'); saveLocal('personagens'); emit(); return Promise.resolve(entrada);
+    }
+    emit();
+    const FV = firebase.firestore.FieldValue;
+    const lote = state.db.batch();
+    lote.update(state.db.collection(COLECOES.personagens).doc(f.id), { gastoTotal: FV.increment(valor), extrato: novo.extrato, updatedAt: novo.updatedAt, ativoEm: novo.ativoEm });
+    lote.update(obsRef(localId), { doacoes: FV.arrayUnion(entrada), dinheiro: FV.increment(valor), updatedAt: Date.now() });
+    return lote.commit().then(() => entrada).catch((e) => { console.error(e); LD.ui && LD.ui.toast('A doação não foi aceita: ' + e.message, 'erro'); throw e; });
+  }
+  // Mestragem: liberar à mão, tirar uma ação (spam) ou devolver uma doação.
+  function obsMestre(localId, fn) {
+    if (!isMaster()) return Promise.reject(new Error('permissão'));
+    const d = JSON.parse(JSON.stringify(obsLocalDoc(localId)));
+    fn(d); d.updatedAt = Date.now();
+    const arr = state.data.observatorio; arr[arr.findIndex((x) => x.id === localId)] = d;
+    if (state.local) { saveLocal('observatorio'); emit(); return Promise.resolve(d); }
+    emit();
+    return obsRef(localId).set(d).then(() => d).catch((e) => { LD.ui && LD.ui.toast('Erro ao salvar: ' + e.message, 'erro'); throw e; });
+  }
+
   function remove(col, itemId) {
     const item = state.data[col].find((x) => x.id === itemId);
     if (!canEdit(col, item)) { LD.ui && LD.ui.toast('Sem permissão.', 'erro'); return Promise.reject(); }
@@ -443,7 +502,7 @@
   }
 
   LD.store = {
-    livroPotencial, salvarPotencial,
+    livroPotencial, salvarPotencial, obsAbrirObras, obsAcao, obsDoar, obsMestre,
     state, init, save, remove, login, logout, isMaster, canEdit, semear, semearFaltantes, exportar, importar, newId: id, uid, userName, acao, statusPrivado,
     on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     get: (col, itemId) => state.data[col].find((x) => x.id === itemId)

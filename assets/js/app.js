@@ -7,6 +7,7 @@
     { rota: 'poderes', nome: 'Poderes', rn: 'II' },
     { rota: 'loja', nome: 'Loja', rn: 'III', ativo: ['loja', 'arsenal'] },
     { rota: 'referencia', nome: 'Referência', rn: 'IV' },
+    { rota: 'observatorio', nome: 'Observatório', rn: 'VII' },
     { sep: true },
     { rota: 'oficina', nome: 'Oficina', rn: 'V' },
     { rota: 'codice', nome: 'Códice', rn: 'VI' }

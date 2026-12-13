@@ -700,12 +700,12 @@
   const TUDO = '*';
   const LUGARES_TREINO = [
     { key: '', nome: 'Outro lugar da cidade', areas: [] },
-    { key: 'sala_treino', nome: 'Sala de Treino (Observatório)', areas: [TUDO] },
-    { key: 'simulacao', nome: 'Sala de Simulação (Observatório)', areas: [TUDO] },
-    { key: 'oficina', nome: 'A Oficina (Observatório)', areas: ['tecnologia', 'conhecimento', 'computacao'] },
-    { key: 'biblioteca', nome: 'A Biblioteca (Observatório)', areas: ['ocultismo', 'investigacao', 'conhecimento', 'magia'] },
-    { key: 'santuario', nome: 'O Santuário (Observatório)', areas: ['poder', 'dominio', 'concentracao', 'coragem', 'magia', 'intuicao'] },
-    { key: 'enfermaria', nome: 'Enfermaria (Observatório)', areas: ['medicina'] },
+    { key: 'sala_treino', nome: 'Sala de Treino (Observatório)', areas: [TUDO], obs: 'sala-de-treino' },
+    { key: 'simulacao', nome: 'Sala de Simulação (Observatório)', areas: [TUDO], obs: 'sala-de-simulacao' },
+    { key: 'oficina', nome: 'A Oficina (Observatório)', areas: ['tecnologia', 'conhecimento', 'computacao'], obs: 'a-oficina' },
+    { key: 'biblioteca', nome: 'A Biblioteca (Observatório)', areas: ['ocultismo', 'investigacao', 'conhecimento', 'magia'], obs: 'a-biblioteca' },
+    { key: 'santuario', nome: 'O Santuário (Observatório)', areas: ['poder', 'dominio', 'concentracao', 'coragem', 'magia', 'intuicao'], obs: 'santuario' },
+    { key: 'enfermaria', nome: 'Enfermaria (Observatório)', areas: ['medicina'], obs: 'enfermaria' },
     { key: 'trilha', nome: 'Trilha do Monte Vigia', areas: ['atletismo', 'corrida', 'sobrevivencia', 'aclimatacao', 'rastreio', 'acrobacia', 'folego', 'persuasao'] },
     { key: 'academia', nome: 'Academia do Porto (Vésper)', areas: ['luta', 'guarda', 'atletismo', 'intimidacao', 'agarrar', 'malandragem'] },
     { key: 'clinica', nome: 'Clínica de Rua (Vésper)', areas: ['medicina'] },
@@ -713,6 +713,94 @@
     { key: 'patio', nome: 'Pátio de Armas (Hespéria)', areas: [TUDO] },
     { key: 'forja', nome: 'Forja dos Vigias (Hespéria)', areas: ['pesadas', 'laminas', 'arremesso', 'guarda', 'tecnologia'] }
   ];
+
+  /* =====================================================================
+   * Reforma do Observatório (aba Observatório)
+   * Cada lugar pede dinheiro, um mínimo de ações e um volume de caracteres, somados entre os membros da
+   * Nova Égide. Uma ação só conta a partir de OBS_MIN_CHARS caracteres. Consertado = as três metas cheias
+   * e os lugares exigidos já consertados (ou a mestragem liberou à mão).
+   * ===================================================================== */
+  const OBS_MIN_CHARS = 200;
+  const OBS_LIMITE_ARSENAL = { base: 4, consertado: 7 };
+  const OBSERVATORIO_LOCAIS = [
+    { id: 'casa-de-forca', nome: 'Casa de Força', emoji: '⚡', custo: 4000, acoes: 4, chars: 2500,
+      estado: 'O gerador do subsolo derreteu os cabos no incêndio. Sem ele, metade do Observatório não liga.',
+      beneficio: 'Luz e energia próprias. É exigida pela Caverna, o Hangar, a Cúpula, a Simulação, o Rádio e a Contenção. O Observatório não apaga quando a cidade apaga.' },
+    { id: 'o-salao', nome: 'O Salão', emoji: '🛡️', custo: 2500, acoes: 3, chars: 2000,
+      estado: 'A mesa redonda resistiu, mas a cúpula de vidro rachou e o chão está coberto de fuligem.',
+      beneficio: 'Mesa de planejamento: uma vez por edição, o grupo que se reúne no Salão antes da missão faz um teste de planejamento com Vantagem.' },
+    { id: 'santuario', nome: 'O Santuário', emoji: '🕯️', custo: 1500, acoes: 3, chars: 2000,
+      estado: 'De pé, com fuligem até o teto e velas derretidas pelo calor.',
+      beneficio: 'Volta a ser lugar de treino (+2 em Poder, Domínio, Concentração, Coragem, Magia e Intuição). Cena de Vínculo aqui conta como Cena que importa.', treino: 'santuario' },
+    { id: 'a-caverna', nome: 'A Caverna', emoji: '🖥️', custo: 6000, acoes: 5, chars: 3500, requer: ['casa-de-forca'],
+      estado: 'Telas apagadas e servidores com fumaça dentro. Parte dos arquivos está no chão, molhada da mangueira.',
+      beneficio: 'Os arquivos voltam: Investigação com Vantagem ao pesquisar um Desperto, um vilão ou um caso antigo.' },
+    { id: 'o-hangar', nome: 'O Hangar', emoji: '✈️', custo: 12000, acoes: 8, chars: 6000, requer: ['casa-de-forca'],
+      estado: 'A porta da encosta emperrou com o calor. A Albatroz está sob a lona, coberta de cinza.',
+      beneficio: 'Abre o conserto da Albatroz, a aeronave da Égide original (teste de Tecnologia à parte), e o acesso à caixa-preta da Noite do Eclipse.' },
+    { id: 'o-memorial', nome: 'O Memorial', emoji: '🏛️', custo: 1000, acoes: 2, chars: 1500,
+      estado: 'A porta trancada segurou o fogo, mas a fumaça entrou. As capas precisam de limpeza.',
+      beneficio: 'Uma noite no Memorial: o herói escolhe um símbolo da Égide original para o uniforme e recupera toda a Determinação, uma vez por Arco.' },
+    { id: 'os-quartos', nome: 'Os Quartos', emoji: '🛏️', custo: 3000, acoes: 4, chars: 2500,
+      estado: 'O corredor da ala oeste queimou. Sobraram quatro quartos com cheiro de fumaça.',
+      beneficio: 'Moradia de graça no Observatório, segura contra invasão. Descanso longo aqui recupera 1 de Fadiga a mais.' },
+    { id: 'a-cupula', nome: 'A Cúpula', emoji: '🔭', custo: 5000, acoes: 4, chars: 3000, requer: ['casa-de-forca'],
+      estado: 'Os gomos de cobre entortaram e o projetor do símbolo está sem lente.',
+      beneficio: 'O símbolo da Égide volta a acender nas nuvens. Vigia da Cúpula: Vantagem em Percepção para ver quem sobe o Monte Vigia.' },
+    { id: 'sala-de-treino', nome: 'Sala de Treino', emoji: '🏋️', custo: 7000, acoes: 6, chars: 4000,
+      estado: 'Não existe mais. Sobrou o piso de concreto e as barras retorcidas.',
+      beneficio: 'Volta a ser lugar de treino (+2 em qualquer área). Treinar em dupla e ensaiar Ataques em Equipe.', treino: 'sala_treino' },
+    { id: 'sala-de-simulacao', nome: 'Sala de Simulação', emoji: '🎮', custo: 9000, acoes: 6, chars: 4500, requer: ['casa-de-forca'],
+      estado: 'Os projetores queimaram. As paredes acolchoadas viraram carvão.',
+      beneficio: 'Volta a ser lugar de treino (+2 em qualquer área). Treinar contra a simulação de um vilão já enfrentado dá Vantagem na primeira Reação contra ele.', treino: 'simulacao' },
+    { id: 'enfermaria', nome: 'Enfermaria', emoji: '⚕️', custo: 4500, acoes: 4, chars: 3000,
+      estado: 'Os leitos ficaram, mas o armário de remédios e a geladeira de sangue se perderam.',
+      beneficio: 'Volta a ser lugar de treino (+2 em Medicina). Descanso longo seguro e Kits de Cura reabastecidos uma vez por semana.', treino: 'enfermaria' },
+    { id: 'a-oficina', nome: 'A Oficina', emoji: '🔧', custo: 6000, acoes: 5, chars: 3500,
+      estado: 'Não existe mais. A armadura do Ferreiro derreteu no canto.',
+      beneficio: 'Volta a ser lugar de treino (+2 em Tecnologia, Computação e Conhecimento). Conserto de equipamento sem custo.', treino: 'oficina' },
+    { id: 'arsenal', nome: 'O Arsenal', emoji: '🗡️', custo: 5000, acoes: 4, chars: 3000,
+      estado: 'Um painel caiu, metade das armas ficou sob os escombros e a munição foi descartada.',
+      beneficio: 'Mais opções da Égide: cada membro pode pegar até 7 itens grátis do Observatório na Loja (eram 4).' },
+    { id: 'a-cozinha', nome: 'A Cozinha', emoji: '🍳', custo: 2000, acoes: 3, chars: 2000,
+      estado: 'O fogão sobreviveu, a despensa não. O refeitório está sem mesas.',
+      beneficio: 'Uma pessoa nova no Observatório: Marcus Bell, cozinheiro (38), que ouve tudo o que se fala à mesa. Refeição da casa: −1 de Fadiga no descanso curto.' },
+    { id: 'a-biblioteca', nome: 'A Biblioteca', emoji: '📖', custo: 3500, acoes: 4, chars: 3000,
+      estado: 'De pé, mas a água da mangueira estragou duas estantes e o arquivo da Tríade está úmido.',
+      beneficio: 'Volta a ser lugar de treino (+2 em Ocultismo, Investigação, Conhecimento e Magia). Uma vez por edição, um teste de pesquisa com Vantagem.', treino: 'biblioteca' },
+    { id: 'o-radio', nome: 'O Rádio', emoji: '📡', custo: 3000, acoes: 3, chars: 2500, requer: ['casa-de-forca'],
+      estado: 'A central da RISE estava aqui: ninguém atendeu na noite do incêndio. O painel queimou.',
+      beneficio: 'Uma pessoa nova: Wren Callaway, operadora de rádio (31). A central volta a atender, e a RISE escuta as frequências abertas da polícia.' },
+    { id: 'o-terraco', nome: 'O Terraço', emoji: '🌌', custo: 1200, acoes: 2, chars: 1500,
+      estado: 'O parapeito caiu num trecho e o chão ficou preto.',
+      beneficio: 'Saída rápida para quem voa ou salta. Daqui se vê as duas cidades: Vantagem em Percepção para achar um incêndio, um sinal ou uma luz no céu.' },
+    { id: 'a-trilha-do-monte', nome: 'A Trilha e o Portão', emoji: '🥾', custo: 2500, acoes: 3, chars: 2000,
+      estado: 'O portão foi arrombado pela Kael e as câmeras da trilha foram cortadas.',
+      beneficio: 'Câmeras e alarme na trilha: ninguém chega ao Observatório sem ser visto. Ataques ao Observatório não pegam a RISE de surpresa.' },
+    { id: 'a-contencao', nome: 'A Contenção', emoji: '🔒', custo: 5500, acoes: 4, chars: 3000, requer: ['casa-de-forca'],
+      estado: 'A cela abriu sozinha quando a energia caiu. A tranca precisa ser refeita.',
+      beneficio: 'Uma cela para Desperto capturado, com supressão de poder. Um vilão preso aqui pode ser interrogado com calma.' },
+    { id: 'garagem', nome: 'A Garagem', emoji: '🚐', custo: 8000, acoes: 5, chars: 4000,
+      estado: 'O teto desabou sobre a van da Égide original. O resto virou sucata.',
+      beneficio: 'Veículo especial: a Sentinela, van blindada da Égide original (Proteção 6, +2 em Pilotagem, leva seis pessoas e uma maca).' }
+  ];
+  function obsDoc(id) {
+    const lista = (LD.store && LD.store.list && LD.store.list('observatorio')) || [];
+    return lista.find((d) => d.id === id) || null;
+  }
+  function obsLocal(id) { return OBSERVATORIO_LOCAIS.find((l) => l.id === id) || null; }
+  function obsProgresso(local) {
+    const d = obsDoc(local.id) || {};
+    const validas = (d.acoes || []).filter((a) => num(a.chars) >= OBS_MIN_CHARS);
+    const chars = validas.reduce((s, a) => s + num(a.chars), 0);
+    const dinheiro = num(d.dinheiro);
+    const faltaReq = (local.requer || []).filter((r) => !obsConsertado(r));
+    const metas = dinheiro >= local.custo && validas.length >= local.acoes && chars >= local.chars;
+    return { doc: d, aberto: !!d.id, dinheiro, acoes: validas.length, chars, metas, faltaReq,
+      consertado: !!d.liberado || (metas && !faltaReq.length) };
+  }
+  function obsConsertado(id) { const l = obsLocal(id); return l ? obsProgresso(l).consertado : false; }
+  function limiteArsenalObs() { return obsConsertado('arsenal') ? OBS_LIMITE_ARSENAL.consertado : OBS_LIMITE_ARSENAL.base; }
   // Áreas: as 31 Perícias, mais Poder e Magia.
   function areasTreino() {
     return PERICIAS.map((p) => ({ key: p.key, nome: p.nome, attr: p.attr, pericia: p.key, destino: p.nome }))
@@ -750,7 +838,9 @@
     const a = areasTreino().find((x) => x.key === areaKey); if (!a) return null;
     const A = atributos(f); const g = grau(f, a.pericia);
     const lugar = LUGARES_TREINO.find((x) => x.key === (lugarKey || '')) || LUGARES_TREINO[0];
-    const bLugar = vale(lugar.areas, areaKey) || vale(lugar.areas, a.pericia) ? 2 : 0;
+    // Lugar do Observatório só dá o +2 depois de consertado (sistema de reforma, aba Observatório).
+    const emObras = lugar.obs && !obsConsertado(lugar.obs);
+    const bLugar = !emObras && (vale(lugar.areas, areaKey) || vale(lugar.areas, a.pericia)) ? 2 : 0;
     const dist = treinoDe(f).distensao.includes(areaKey) ? -2 : 0;
     return { area: a, attr: A[a.attr], grau: g, pericia: g, lugar: bLugar, distensao: dist, total: A[a.attr] + g + bLugar + dist };
   }
@@ -1109,11 +1199,11 @@
   LD.ESTILOS_PODER = ESTILOS_PODER; LD.GRAUS = GRAUS; LD.PODERES = PODERES; LD.GRUPOS_PODER = GRUPOS_PODER;
   LD.EXTRAS = EXTRAS; LD.FALHAS = FALHAS; LD.TRADICOES = TRADICOES; LD.PRECOS_MAGIA = PRECOS_MAGIA;
   LD.CONDICOES = CONDICOES; LD.RECURSOS = RECURSOS; LD.CDS = CDS; LD.FADIGA = FADIGA; LD.KITS = KITS; LD.KITS_PADRAO = KITS_PADRAO;
-  LD.INTENSIDADES = INTENSIDADES; LD.LUGARES_TREINO = LUGARES_TREINO; LD.TREINO_CENA_MIN = TREINO_CENA_MIN;
+  LD.INTENSIDADES = INTENSIDADES; LD.LUGARES_TREINO = LUGARES_TREINO; LD.OBSERVATORIO_LOCAIS = OBSERVATORIO_LOCAIS; LD.OBS_MIN_CHARS = OBS_MIN_CHARS; LD.TREINO_CENA_MIN = TREINO_CENA_MIN;
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE;
   LD.DINHEIRO_PARTIDA = DINHEIRO_PARTIDA; LD.SALARIOS = SALARIOS;
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.VINCULOS = VINCULOS;
-  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, recursos, hasTraco, combinarProtecoes };
+  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, recursos, hasTraco, combinarProtecoes };
 })();
