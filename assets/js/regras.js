@@ -349,7 +349,7 @@
     ['limitado', 'Limitado', 'Só funciona em certa condição.'],
     ['incontrolavel', 'Incontrolável', 'Num 1 ou 2 natural, age sozinho e o Estrago sobe 1.'],
     ['removivel', 'Removível', 'Vem de um objeto que pode ser tirado.'],
-    ['concentracao', 'Concentração', 'Exige Sustentar; sofrer dano pede Mente para manter.'],
+    ['concentracao', 'Concentração', 'Exige Sustentar (ligar é Ação Rápida), sem custo de Energia; sofrer dano pede Mente (CD 10 + dano/2) para manter; sustentar a cena inteira dá +1 Fadiga.'],
     ['colateral', 'Efeito Colateral', 'Quando falha (ou num 1), o herói sofre o efeito.'],
     ['lento', 'Lento', 'Só funciona a cada duas rodadas.'],
     ['exposto', 'Exposto', 'Enquanto usa, −2 de Defesa.'],
