@@ -1195,13 +1195,13 @@
     const b = R.bonusTreino(f, form.area, form.lugar);
     const pen = penalidade(f, 'tudo');
     const it = LD.INTENSIDADES.find((i) => i.key === form.intensidade);
-    const nivel = String(c.degrau); const teto = R.tetoPTTreino(f); const noNivel = num(t.porNivel[nivel]);
+    const teto = R.tetoPTTreinoAcumulado(f); const noNivel = R.ptTreinoUsado(t);
     const marcas = Object.entries(t.marcas).filter(([, v]) => v > 0);
     const podeTrocar = (f.origem === 'arcano' && num(t.ptArea.magia) >= 2 * (t.trocas + 1)) || (f.origem === 'engenhoso' && num(t.ptArea.tecnologia) >= 2 * (t.trocas + 1));
     el.innerHTML = `
       <div class="treino-topo">
         <div class="tt-box"><span class="caps">Treinos na semana</span><b>${pode.naSemana}<small>/${pode.limite}</small></b></div>
-        <div class="tt-box"><span class="caps">PT de treino na ${esc(c.rotuloClasse)}</span><b>${noNivel}<small>/${teto}</small></b></div>
+        <div class="tt-box"><span class="caps">PT de treino até a ${esc(c.rotuloClasse)}</span><b>${noNivel}<small>/${teto}</small></b></div>
         <div class="tt-box"><span class="caps">PT ganhos no total</span><b>${t.ptGanho - 2 * t.trocas}</b>${t.trocas ? `<small class="muted">${t.trocas} trocados por PP</small>` : ''}</div>
       </div>
       ${marcas.length || t.distensao.length ? `<div class="marcas-row">${marcas.map(([k, v]) => `<span class="marca-chip"><b>${esc(nomeArea(k))}</b> ${'●'.repeat(Math.min(v, 5))}${'○'.repeat(Math.max(0, 5 - v))}${v > 5 ? ` +${v - 5}` : ''}</span>`).join('')}

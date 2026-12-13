@@ -731,6 +731,10 @@
   }
   function limiteTreinos(f) { return f.origem === 'treinado' ? 4 : 3; }
   function tetoPTTreino(f) { return f.origem === 'treinado' ? 5 : 3; }
+  // O teto de PT de treino soma os degraus: na Classe 2 (degrau 4) cabem 4 × 3 = 12 PT (Treinados: 4 × 5 = 20),
+  // e quem não treinou nos degraus anteriores ainda pode ganhar os PT que deixou para trás.
+  function tetoPTTreinoAcumulado(f) { return tetoPTTreino(f) * degrau(f); }
+  function ptTreinoUsado(t) { return Object.values((t && t.porNivel) || {}).reduce((a, v) => a + num(v), 0); }
   // Pode treinar agora? Devolve {ok, motivo, naSemana, limite}
   function podeTreinar(f, agora) {
     agora = agora || Date.now();
@@ -759,11 +763,11 @@
     const sem = semanaAtual(new Date(agora));
     t.naSemana = (t.semana === sem ? t.naSemana : 0) + 1; t.semana = sem; t.em = agora; t.n += 1;
     t.marcas[r.area] = num(t.marcas[r.area]) + marcas;
-    // Marcas viram PT: 5 por PT, até o teto do nível (as outras ficam guardadas).
-    const nivel = String(degrau(x)); const teto = tetoPTTreino(x);
+    // Marcas viram PT: 5 por PT, até o teto somado dos degraus (as outras ficam guardadas).
+    const nivel = String(degrau(x)); const teto = tetoPTTreinoAcumulado(x);
     let novosPT = 0;
     Object.keys(t.marcas).forEach((k) => {
-      while (t.marcas[k] >= 5 && num(t.porNivel[nivel]) < teto && novosPT < 3) {
+      while (t.marcas[k] >= 5 && ptTreinoUsado(t) < teto && novosPT < 3) {
         t.marcas[k] -= 5; t.porNivel[nivel] = num(t.porNivel[nivel]) + 1; t.ptArea[k] = num(t.ptArea[k]) + 1; t.ptGanho += 1; novosPT += 1;
       }
     });
@@ -1111,5 +1115,5 @@
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.VINCULOS = VINCULOS;
-  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, recursos, hasTraco, combinarProtecoes };
+  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, recursos, hasTraco, combinarProtecoes };
 })();
