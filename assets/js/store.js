@@ -346,6 +346,40 @@
     });
   }
 
+  // Rolagem de Potencial: a ficha e o livro da pessoa (egide_potencial/{uid}) gravam juntos, num lote só.
+  // As regras só aceitam rolagem nova na ficha se o livro receber a mesma.
+  const COL_LIVRO = 'egide_potencial';
+  function livroPotencial(dono) {
+    if (state.local || !state.db || !dono) return Promise.resolve(null);
+    return state.db.collection(COL_LIVRO).doc(dono).get().then((d) => (d.exists ? d.data() : null));
+  }
+  // livro: objeto novo do livro, null para não mexer, ou 'apagar' (só a mestragem).
+  function salvarPotencial(item, livro) {
+    const atual = state.data.personagens.find((x) => x.id === item.id);
+    if (!canEdit('personagens', atual || null)) { LD.ui && LD.ui.toast('Sem permissão para editar isso.', 'erro'); return Promise.reject(new Error('permissão')); }
+    item.updatedAt = Date.now();
+    item.ativoEm = Date.now();
+    registrarAlteracao(atual, item);
+    const clean = JSON.parse(JSON.stringify(item));
+    const arr = state.data.personagens;
+    const i = arr.findIndex((x) => x.id === item.id);
+    if (i > -1) arr[i] = clean; else arr.push(clean);
+    if (state.local) { saveLocal('personagens'); emit(); return Promise.resolve(clean); }
+    emit();
+    const lote = state.db.batch();
+    lote.update(state.db.collection(COLECOES.personagens).doc(item.id), {
+      potencial: clean.potencial, feNoDestino: !!clean.feNoDestino, updatedAt: clean.updatedAt, ativoEm: clean.ativoEm
+    });
+    const dono = clean.ownerId;
+    if (livro === 'apagar') lote.delete(state.db.collection(COL_LIVRO).doc(dono));
+    else if (livro) lote.set(state.db.collection(COL_LIVRO).doc(dono), Object.assign({}, livro, { updatedAt: Date.now() }));
+    return lote.commit().then(() => clean).catch((e) => {
+      console.error(e);
+      LD.ui && LD.ui.toast('A rolagem não foi aceita: ' + e.message, 'erro');
+      throw e;
+    });
+  }
+
   function remove(col, itemId) {
     const item = state.data[col].find((x) => x.id === itemId);
     if (!canEdit(col, item)) { LD.ui && LD.ui.toast('Sem permissão.', 'erro'); return Promise.reject(); }
@@ -409,6 +443,7 @@
   }
 
   LD.store = {
+    livroPotencial, salvarPotencial,
     state, init, save, remove, login, logout, isMaster, canEdit, semear, semearFaltantes, exportar, importar, newId: id, uid, userName, acao, statusPrivado,
     on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     get: (col, itemId) => state.data[col].find((x) => x.id === itemId)

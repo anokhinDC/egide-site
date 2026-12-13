@@ -262,28 +262,69 @@ service cloud.firestore {
         && n.get('INT', 0) >= o.get('INT', 0) && n.get('VON', 0) >= o.get('VON', 0) && n.get('PRE', 0) >= o.get('PRE', 0);
     }
     // Depois da aprovação, Origem e Potencial ficam travados para o jogador.
-    // Rolagem de Potencial no site (desde 12/12): no máximo 2 rolagens, só somando.
-    // 1ª: dados [x]. Ficar com ela: fechado = true (Fé no Destino). Abrir mão: dados [x, y], vale y,
-    // abriuMao = true e Fé no Destino falsa para sempre. Resultado antigo (do bot) só a mestragem muda.
+    // Rolagem de Potencial no site (desde 12/12): no máximo 2 rolagens POR PESSOA, não por ficha.
+    // O livro egide_potencial/{uid} guarda as rolagens de quem rolou e a ficha a que pertencem.
+    // A ficha só recebe rolagem nova se o livro receber a mesma, no mesmo lote. A pessoa não apaga o livro:
+    // apagar a ficha e criar outra não dá rolagem nova (a ficha nova só herda o resultado já rolado).
+    // Para outro personagem, a mestragem zera o livro.
     function d100Ok(v) { return v is int && v >= 1 && v <= 100; }
-    function potencialDono(d, r) {
+    function livroDe(uid) { return /databases/$(database)/documents/egide_potencial/$(uid); }
+    function fichaPath(fid) { return /databases/$(database)/documents/egide_personagens/$(fid); }
+    function livroOk(d) {
+      return d.keys().hasOnly(['dados', 'fichaId', 'abriuMao', 'fechado', 'updatedAt'])
+        && d.dados is list && d.dados.size() >= 1 && d.dados.size() <= 2 && d100Ok(d.dados[d.dados.size() - 1])
+        && d.fichaId is string && d.abriuMao is bool && d.fechado is bool;
+    }
+    function livroNovoOk(uid, d) {
+      return livroOk(d) && d.dados.size() == 1 && d.abriuMao == false && d.fechado == false
+        && exists(fichaPath(d.fichaId)) && get(fichaPath(d.fichaId)).data.ownerId == uid;
+    }
+    function livroMudouOk(uid, d, r) {
+      let segunda = r.dados.size() == 1 && r.fechado == false && d.dados.size() == 2 && d.dados[0] == r.dados[0]
+        && d.abriuMao == true && d.fechado == true && d.fichaId == r.fichaId;
+      let ficar = r.dados.size() == 1 && r.fechado == false && d.dados == r.dados
+        && d.abriuMao == false && d.fechado == true && d.fichaId == r.fichaId;
+      // Mudar de ficha só quando a antiga foi apagada (o resultado vai junto, igual).
+      let mudar = d.dados == r.dados && d.abriuMao == r.abriuMao && d.fechado == r.fechado && d.fichaId != r.fichaId
+        && !exists(fichaPath(r.fichaId)) && exists(fichaPath(d.fichaId)) && get(fichaPath(d.fichaId)).data.ownerId == uid;
+      return livroOk(d) && (segunda || ficar || mudar);
+    }
+    match /egide_potencial/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || mestre());
+      allow create: if mestre() || (logado() && request.auth.uid == uid && livroNovoOk(uid, request.resource.data));
+      allow update: if mestre() || (logado() && request.auth.uid == uid && livroMudouOk(uid, request.resource.data, resource.data));
+      allow delete: if mestre();
+    }
+    function potencialDono(fid, d, r) {
       let p = d.get('potencial', {});
       let q = r.get('potencial', {});
       let pd = p.get('dados', []);
       let qd = q.get('dados', []);
+      let L = livroDe(request.auth.uid);
+      let depois = existsAfter(L) ? getAfter(L).data : {};
       let semMudar = p == q || (!('potencial' in r) && p == {'resultado': '', 'rolagens': 1});
+      // 1ª rolagem: o livro nasce neste lote (não existia), com o mesmo dado e esta ficha.
       let primeira = q.get('resultado', '') == '' && qd.size() == 0 && !q.get('fechado', false)
         && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site'])
-        && pd.size() == 1 && d100Ok(pd[0]) && p.get('resultado', 0) == pd[0] && p.get('rolagens', 0) == 1;
+        && pd.size() == 1 && d100Ok(pd[0]) && p.get('resultado', 0) == pd[0] && p.get('rolagens', 0) == 1
+        && !exists(L) && depois.get('dados', []) == pd && depois.get('fichaId', '') == fid;
       let ficar = qd.size() == 1 && !q.get('fechado', false) && !q.get('abriuMao', false)
         && p.get('dados', []) == qd && p.get('resultado', 0) == q.get('resultado', -1) && p.get('rolagens', 0) == q.get('rolagens', -1)
         && p.get('fechado', false) == true && !p.get('abriuMao', false)
-        && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site', 'fechado']);
+        && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site', 'fechado'])
+        && depois.get('fechado', false) == true && depois.get('fichaId', '') == fid;
       let segunda = qd.size() == 1 && !q.get('fechado', false)
         && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site', 'abriuMao', 'fechado'])
         && pd.size() == 2 && pd[0] == qd[0] && d100Ok(pd[1]) && p.get('resultado', 0) == pd[1] && p.get('rolagens', 0) == 2
-        && p.get('abriuMao', false) == true && p.get('fechado', false) == true;
-      return (semMudar || primeira || ficar || segunda)
+        && p.get('abriuMao', false) == true && p.get('fechado', false) == true
+        && depois.get('dados', []) == pd && depois.get('fichaId', '') == fid;
+      // Ficha nova de quem já rolou: só copia o que está no livro (que passa a apontar para ela).
+      let herdar = q.get('resultado', '') == '' && qd.size() == 0
+        && p.keys().hasOnly(['resultado', 'rolagens', 'dados', 'site', 'abriuMao', 'fechado'])
+        && depois.get('fichaId', '') == fid && pd == depois.get('dados', [0, 0, 0])
+        && p.get('resultado', 0) == pd[pd.size() - 1] && p.get('rolagens', 0) == pd.size()
+        && p.get('abriuMao', false) == depois.get('abriuMao', true) && p.get('fechado', false) == depois.get('fechado', true);
+      return (semMudar || primeira || ficar || segunda || herdar)
         // Abriu mão uma vez: a Fé no Destino nunca mais volta (nem trocando de Origem).
         && (!q.get('abriuMao', false) || (p.get('abriuMao', false) == true && d.get('feNoDestino', false) == false))
         && (!p.get('abriuMao', false) || d.get('feNoDestino', false) == false);
@@ -351,7 +392,7 @@ service cloud.firestore {
           || (dono() && mantemDono()
             && camposDaMestragemIguais(request.resource.data, resource.data)
             && potencialTravado(request.resource.data, resource.data)
-            && potencialDono(request.resource.data, resource.data)
+            && potencialDono(id, request.resource.data, resource.data)
             && evolucaoSoSobe(request.resource.data, resource.data)
             && dinheiroOk(request.resource.data, resource.data)
             && treinoOk(request.resource.data, resource.data))
