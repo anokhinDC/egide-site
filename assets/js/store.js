@@ -38,7 +38,7 @@
   const forceLocal = /[?&]local=1/.test(location.search);
 
   const state = {
-    db: null, auth: null, user: null, local: true, ready: false, negadas: [], privado: {}, privadoPronto: false,
+    db: null, auth: null, user: null, local: true, ready: false, negadas: [], privado: {}, privadoPronto: false, base: {},
     data: { personagens: [], poderes: [], itens: [], alteracoes: [], config: [], observatorio: [] }
   };
 
@@ -110,7 +110,7 @@
     // O log de alterações: só as 60 mais recentes.
     const fonte = col === 'alteracoes' ? state.db.collection(name).orderBy('quando', 'desc').limit(60) : state.db.collection(name);
     unsub.push(fonte.onSnapshot(
-      (snap) => { state.data[col] = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); if (col === 'personagens') mesclarPrivado(); state._respondeu && state._respondeu(col); emit(); },
+      (snap) => { state.data[col] = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); if (col === 'personagens') { guardarBase(snap); mesclarPrivado(); } state._respondeu && state._respondeu(col); emit(); },
       (err) => {
         console.error('Firestore', name, err);
         if (err && err.code === 'permission-denied' && !state.negadas.includes(name)) state.negadas.push(name);
@@ -118,6 +118,60 @@
         state._respondeu && state._respondeu(col); emit();
       }
     ));
+  }
+  // Base de cada ficha: a última versão que veio do servidor. Ao salvar, só vão os campos que mudaram em
+  // relação a ela. Assim uma aba aberta há dias (ou um celular que dormiu) não regrava por cima o que o bot
+  // ou a mestragem gravaram nesse meio-tempo (ex.: o treino do Quasar de 02/12, apagado por uma aba velha).
+  function guardarBase(snap) {
+    if (snap.metadata && snap.metadata.hasPendingWrites) {
+      // Versão com escrita local ainda pendente: atualiza só as fichas que não têm escrita pendente.
+      snap.docs.forEach((d) => { if (!d.metadata.hasPendingWrites) state.base[d.id] = JSON.parse(JSON.stringify(d.data())); });
+      return;
+    }
+    const nova = {};
+    snap.docs.forEach((d) => { nova[d.id] = JSON.parse(JSON.stringify(d.data())); });
+    state.base = nova;
+  }
+  const simples = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  // Lista [caminho, valor] de tudo o que mudou de "antes" para "depois" (objetos descem até 4 níveis;
+  // listas e valores simples vão inteiros). Campo que sumiu vai como apagar.
+  function diferencas(depois, antes, caminho, out, nivel) {
+    const chaves = new Set(Object.keys(depois || {}).concat(Object.keys(antes || {})));
+    chaves.forEach((k) => {
+      const a = (depois || {})[k]; const b = (antes || {})[k];
+      if (JSON.stringify(a) === JSON.stringify(b)) return;
+      const c = caminho.concat(k);
+      if (simples(a) && simples(b) && nivel < 4) { diferencas(a, b, c, out, nivel + 1); return; }
+      out.push([c, a === undefined ? firebase.firestore.FieldValue.delete() : a]);
+    });
+    return out;
+  }
+  function gravarPublico(ref, publico) {
+    const base = state.base[publico.id];
+    if (!base) return ref.set(publico, { merge: true });
+    const semPriv = Object.assign({}, base); PRIVADOS.forEach((k) => delete semPriv[k]);
+    const difs = diferencas(publico, semPriv, [], [], 1);
+    if (!difs.length) return Promise.resolve();
+    const args = [];
+    difs.forEach(([c, v]) => { args.push(new firebase.firestore.FieldPath(...c), v); });
+    return ref.update(...args).then(() => {
+      // A base passa a ser o que acabou de ser gravado (o servidor confirma no próximo retrato).
+      state.base[publico.id] = Object.assign({}, base, JSON.parse(JSON.stringify(publico)));
+    }).catch((e) => {
+      if (e && e.code === 'not-found') return ref.set(publico);
+      throw e;
+    });
+  }
+  // Mesma ideia dentro de um lote (ficha + aba adulta juntas).
+  function loteDiferencas(lote, ref, publico) {
+    const base = state.base[publico.id];
+    if (!base) { lote.set(ref, publico, { merge: true }); return; }
+    const semPriv = Object.assign({}, base); PRIVADOS.forEach((k) => delete semPriv[k]);
+    const difs = diferencas(publico, semPriv, [], [], 1);
+    if (!difs.length) return;
+    const args = [];
+    difs.forEach(([c, v]) => { args.push(new firebase.firestore.FieldPath(...c), v); });
+    lote.update(ref, ...args);
   }
   function statusPrivado() {
     return state.privadoErro ? 'erro: ' + state.privadoErro : state.privadoPronto ? 'ok' : 'carregando';
@@ -299,13 +353,13 @@
     // memória pode ser o modelo vazio da ficha, e gravá-lo apagaria a aba adulta de verdade.
     // Nesse caso salva só o resto da ficha (merge: não mexe na aba adulta em lugar nenhum).
     if (!state.privadoPronto) {
-      return ref.set(publico, { merge: true }).then(() => clean).catch(erro);
+      return gravarPublico(ref, publico).then(() => clean).catch(erro);
     }
-    if (!temPriv) return ref.set(publico).then(() => clean).catch(erro);
+    if (!temPriv) return gravarPublico(ref, publico).then(() => clean).catch(erro);
     // Nada mudou na aba adulta: não regrava a parte privada.
     const antes = state.privado[clean.id];
     if (antes && PRIVADOS.every((k) => JSON.stringify(antes[k] === undefined ? null : antes[k]) === JSON.stringify(priv[k] === undefined ? null : priv[k]))) {
-      return ref.set(publico).then(() => clean).catch(erro);
+      return gravarPublico(ref, publico).then(() => clean).catch(erro);
     }
     // As duas partes vão juntas, num lote só: a tela atualiza na hora e não "pisca" de volta
     // (antes a ficha esperava o servidor confirmar a parte privada, e um retrato velho da ficha
@@ -313,7 +367,7 @@
     state.privado[clean.id] = priv;
     const lote = state.db.batch();
     lote.set(state.db.collection(COL_PRIVADO).doc(clean.id), priv);
-    lote.set(ref, publico);
+    loteDiferencas(lote, ref, publico);
     return lote.commit()
       .catch((e) => { console.warn('Aba adulta não foi para o lugar privado; salvando como antes.', e && e.code); return ref.set(clean); })
       .then(() => clean).catch(erro);
