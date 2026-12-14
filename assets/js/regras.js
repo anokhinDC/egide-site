@@ -343,17 +343,19 @@
     ['intangiveis', 'Afeta Intangíveis', 'grau', 1, 'Acerta fantasmas, intangíveis e Sombras.'],
     ['mistico', 'Místico', 'grau', 1, 'Brecha contra criaturas sobrenaturais. Só Míticos e Arcanos.']
   ].map(([key, nome, tipo, custo, efeito]) => ({ key, nome, tipo, custo, efeito }));
+  // Cada Falha devolve 1 PP por Grau. Cada uma cobra de um lugar diferente (Fadiga, ação, Defesa, tempo,
+  // controle, objeto, ambiente) e dá uma coisa em troca, para ter razão de escolher uma e não outra.
   const FALHAS = [
-    ['cansativo', 'Cansativo', 'Cada uso custa 1 Energia.'],
-    ['ativacao', 'Ativação', 'Precisa de uma Ação Rápida antes de funcionar na cena.'],
-    ['limitado', 'Limitado', 'Só funciona em certa condição.'],
-    ['incontrolavel', 'Incontrolável', 'Num 1 ou 2 natural, age sozinho e o Estrago sobe 1.'],
-    ['removivel', 'Removível', 'Vem de um objeto que pode ser tirado.'],
-    ['concentracao', 'Concentração', 'Exige Sustentar; sofrer dano pede Mente para manter.'],
-    ['colateral', 'Efeito Colateral', 'Quando falha (ou num 1), o herói sofre o efeito.'],
-    ['lento', 'Lento', 'Só funciona a cada duas rodadas.'],
-    ['exposto', 'Exposto', 'Enquanto usa, −2 de Defesa.'],
-    ['fonte', 'Fonte', 'Precisa de algo do ambiente. Sem a fonte, age 2 Graus abaixo.']
+    ['cansativo', 'Cansativo', 'Cobra do corpo: cada uso dá +1 Fadiga. Em troca, o poder não gasta Energia em nada (nem Intensificar, Técnica ou Sustentar): o corpo paga no lugar.'],
+    ['ativacao', 'Ativação', 'Cobra uma Ação Rápida na primeira vez da cena (transformar, armar, acender). Em troca, o primeiro uso depois de ativar tem +2 no teste.'],
+    ['limitado', 'Limitado', 'Só funciona numa condição escolhida (à noite, molhado, com raiva, na forma de lobisomem). Em troca, dentro da condição, +2 no teste.'],
+    ['incontrolavel', 'Incontrolável', 'Num 1 ou 2 natural, o poder age sozinho (a mestragem escolhe o alvo) e o Estrago sobe 1. Em troca, num 19 ou 20 natural, o efeito sai como se fosse 1 Grau acima (até o Grau máximo da Classe).'],
+    ['removivel', 'Removível', 'Vem de um objeto: pode ser tirado, quebrado ou roubado (Desarmar contra o dono). Em troca, pode ser emprestado: um aliado usa no mesmo Grau, com o atributo dele.'],
+    ['concentracao', 'Concentração', 'Cobra atenção: manter custa 1 Ação Rápida por rodada (sem Energia), e levar dano pede Concentração CD 10 (ou metade do dano, o que for maior), senão o efeito cai. Em troca, enquanto mantido, não pode ser anulado nem dissipado por outro poder.'],
+    ['colateral', 'Efeito Colateral', 'Quando falha (ou num 1 natural), o herói sofre o efeito. Em troca, quando passa por 5 ou mais, o efeito vai além: +1d6 no dano ou +1 rodada de duração.'],
+    ['lento', 'Lento', 'Só funciona a cada duas rodadas (precisa carregar). Em troca, cada uso sai carregado: efeito 1 Grau acima (até o Grau máximo da Classe).'],
+    ['exposto', 'Exposto', 'Enquanto usa e até o próximo turno, −2 de Defesa. Em troca, nesse tempo, +2 para acertar com o poder.'],
+    ['fonte', 'Fonte', 'Precisa de algo do ambiente (luz, água, fogo, metal, um soro). Sem a fonte, age 2 Graus abaixo. Em troca, com a fonte em abundância (incêndio, oceano, ferro-velho), age 1 Grau acima (até o Grau máximo da Classe).']
   ].map(([key, nome, efeito]) => ({ key, nome, efeito }));
 
   /* ---------- Magia ---------- */
