@@ -416,9 +416,9 @@
           <div class="atk-list">${ataques.map((a, i) => `
             <div class="atk">
               <div class="atk-n">${esc(a.nome)}${a.sub ? `<div class="muted tiny">${esc(a.sub)}</div>` : ''}</div>
-              <button class="roll" data-atk="${i}" title="Rolar o ataque">Acerto ${sinal(a.bonus)}</button>
+              ${a.resiste ? '' : `<button class="roll" data-atk="${i}" title="Rolar o ataque">Acerto ${sinal(a.bonus)}</button>`}
               ${a.expr ? `<button class="roll dmg ${st.critico === `${f.id}:${i}` ? 'armed' : ''}" data-dano="${i}" title="Rolar o dano">${st.critico === `${f.id}:${i}` ? 'Crítico!' : 'Dano ' + esc(a.expr)}</button>` : ''}
-              ${a.cd ? `<span class="tag" title="O alvo rola para resistir">CD ${a.cd}</span>` : ''}
+              ${a.cd ? `<span class="tag" title="Quem usa não rola. O alvo rola a Salvaguarda (Mente, Reflexos...) contra esta CD: 10 + Grau.">${a.resiste ? 'Alvo resiste · ' : ''}CD ${a.cd}</span>` : ''}
             </div>`).join('')}</div>
         </div>
         <div>

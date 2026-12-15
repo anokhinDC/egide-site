@@ -1087,7 +1087,7 @@
       linhas.forEach((q) => {
         const a = ataquePoder(f, q, c);
         if (b.tipo === 'ataque') out.push(Object.assign({ nome: q.nome || b.nome, sub: `Poder · Grau ${q.grau}${a.penetrante ? ' · Penetrante' : ''}` }, a));
-        else if (CONTROLE.includes(p.base)) out.push({ nome: q.nome || b.nome, sub: `Poder · Grau ${q.grau} · o alvo resiste`, attr: a.attr, bonus: a.bonus, cd: a.cd, expr: '' });
+        else if (CONTROLE.includes(p.base)) out.push({ nome: q.nome || b.nome, sub: `Poder · Grau ${q.grau} · sem rolagem de acerto: o alvo testa contra a CD`, attr: a.attr, bonus: a.bonus, cd: a.cd, expr: '', resiste: true });
       });
     });
     // Feitiços do grimório: dano quando o efeito ataca, CD quando o alvo resiste.
