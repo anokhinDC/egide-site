@@ -548,14 +548,16 @@
   const VINCULOS = ['Estranho', 'Conhecido', 'Próximo', 'Íntimo'];
   function campanhaDe(f) {
     const c = f.campanha || {};
-    const antigo = clamp(Math.floor(num(c.reputacao)), -3, 3);
-    const r2 = c.rep2 || {};
+    // A reputação mora em campanha.reputacao: número antigo (−3 a +3) ou o mapa novo { povo, lado, ficha }.
+    // (O mapa campanha só aceita 7 chaves nas regras do Firestore, então não dá para criar outra.)
+    const r2 = (c.reputacao && typeof c.reputacao === 'object') ? c.reputacao : null;
+    const antigo = r2 ? 0 : clamp(Math.floor(num(c.reputacao)), -3, 3);
     const rep2 = {
-      povo: clamp(Math.round(r2.povo !== undefined ? num(r2.povo) : antigo * 25), -100, 100),
-      lado: clamp(Math.round(num(r2.lado)), -100, 100),
-      ficha: clamp(Math.round(num(r2.ficha)), 0, 100)
+      povo: clamp(Math.round(r2 ? num(r2.povo) : antigo * 25), -100, 100),
+      lado: clamp(Math.round(r2 ? num(r2.lado) : 0), -100, 100),
+      ficha: clamp(Math.round(r2 ? num(r2.ficha) : 0), 0, 100)
     };
-    return { reputacao: antigo, rep2, patrulhas: Math.max(0, Math.floor(num(c.patrulhas))),
+    return { reputacao: rep2, rep2, patrulhas: Math.max(0, Math.floor(num(c.patrulhas))),
       vinculos: c.vinculos || [], contatos: c.contatos || [], pistas: c.pistas || [], consequencias: c.consequencias || [], missoes: c.missoes || [] };
   }
   // Reputação que vale: a anotada pela mestragem + os Traços (Herói do Povo +15, Fama Ruim −15, no eixo do Povo).

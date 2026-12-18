@@ -1557,7 +1557,7 @@
           <button class="btn" data-add="${L.key}">Adicionar</button></div>` : ''}`;
       }).join('')}`;
     if (!mestre) return;
-    const salvar = (fn) => mudar(f.id, (x) => { x.campanha = R.campanhaDe(x); fn(x.campanha); });
+    const salvar = (fn) => mudar(f.id, (x) => { x.campanha = R.campanhaDe(x); fn(x.campanha); if (x.campanha.rep2) { x.campanha.reputacao = x.campanha.rep2; delete x.campanha.rep2; } });
     el.querySelector('[data-egide]').addEventListener('click', () => {
       const tira = f.novaEgide;
       const perde = (f.inventario || []).filter((i) => i.origem === 'observatorio').map((i) => i.nome);
@@ -1566,11 +1566,11 @@
     });
     el.querySelectorAll('[data-rep2]').forEach((b) => b.addEventListener('click', () => {
       const [eixo, d] = b.dataset.rep2.split(':');
-      salvar((cp) => { const lim = eixo === 'ficha' ? [0, 100] : [-100, 100]; cp.rep2[eixo] = R.clamp(cp.rep2[eixo] + num(d), lim[0], lim[1]); cp.reputacao = (LD.REPUTACAO.find((r) => cp.rep2.povo >= r.min && cp.rep2.povo <= r.max) || {}).v || 0; });
+      salvar((cp) => { const lim = eixo === 'ficha' ? [0, 100] : [-100, 100]; cp.rep2[eixo] = R.clamp(cp.rep2[eixo] + num(d), lim[0], lim[1]); });
     }));
     el.querySelectorAll('[data-rep2-set]').forEach((inp) => inp.addEventListener('change', () => {
       const eixo = inp.dataset.rep2Set;
-      salvar((cp) => { const lim = eixo === 'ficha' ? [0, 100] : [-100, 100]; cp.rep2[eixo] = R.clamp(Math.round(num(inp.value)), lim[0], lim[1]); cp.reputacao = (LD.REPUTACAO.find((r) => cp.rep2.povo >= r.min && cp.rep2.povo <= r.max) || {}).v || 0; });
+      salvar((cp) => { const lim = eixo === 'ficha' ? [0, 100] : [-100, 100]; cp.rep2[eixo] = R.clamp(Math.round(num(inp.value)), lim[0], lim[1]); });
     }));
     el.querySelectorAll('[data-pat]').forEach((b) => b.addEventListener('click', () => salvar((cp) => { cp.patrulhas = Math.max(0, cp.patrulhas + num(b.dataset.pat)); })));
     el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const [l, i] = b.dataset.del.split(':'); salvar((cp) => { cp[l].splice(num(i), 1); }); }));
