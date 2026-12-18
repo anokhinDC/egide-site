@@ -1488,6 +1488,46 @@
     { key: 'pistas', nome: 'Pistas', vazio: 'Nenhuma pista ainda.', campos: [['titulo', 'Pista', 'Fábrica 7'], ['texto', 'O que se sabe', 'A caixa saiu de barco pelo píer da Kael.']] },
     { key: 'consequencias', nome: 'Consequências', vazio: 'Nada pendente.', campos: [['titulo', 'O quê', 'Processo por roubo'], ['texto', 'Detalhe', 'Fiança de US$ 25.000 paga por "Amigo". Julgamento pendente.']] }
   ];
+  // Mapa de Reputação (17/12): Povo no eixo vertical, Governo ↔ Kael no horizontal, Ficha no governo à parte.
+  function repMapa(f, rep, mestre) {
+    const W = 260, H = 260, cx = W / 2, cy = H / 2, esc2 = (W / 2 - 18) / 100;
+    const x = cx + rep.lado * esc2, y = cy - rep.povo * esc2;
+    const cor = rep.povo > 10 ? 'var(--ok, #3fae6a)' : rep.povo < -10 ? 'var(--bad, #d0473f)' : 'var(--gold, #c9a227)';
+    const sinal2 = (v) => (v > 0 ? '+' : '') + v;
+    const ctrl = (eixo, rot, val, min) => mestre ? `<div class="rep2-ctrl"><span class="caps">${rot}</span>
+      <button class="btn sm" data-rep2="${eixo}:-10">−10</button><button class="btn sm" data-rep2="${eixo}:-1">−1</button>
+      <input type="number" min="${min}" max="100" value="${val}" data-rep2-set="${eixo}" style="width:4.5em">
+      <button class="btn sm" data-rep2="${eixo}:1">+1</button><button class="btn sm" data-rep2="${eixo}:10">+10</button></div>` : '';
+    return `<div class="subsect"><span>Reputação</span></div>
+      <div class="rep2" style="display:flex;flex-wrap:wrap;gap:1.2rem;align-items:flex-start">
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Mapa de reputação" style="max-width:100%;flex:none">
+          <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="10" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+          <rect x="${cx - 10 * esc2}" y="${cy - 10 * esc2}" width="${20 * esc2}" height="${20 * esc2}" fill="currentColor" fill-opacity=".06"/>
+          <line x1="${cx}" y1="12" x2="${cx}" y2="${H - 12}" stroke="currentColor" stroke-opacity=".35"/>
+          <line x1="12" y1="${cy}" x2="${W - 12}" y2="${cy}" stroke="currentColor" stroke-opacity=".35"/>
+          <text x="${cx}" y="11" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">HERÓI · +100</text>
+          <text x="${cx}" y="${H - 3}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">SUPERVILÃO · −100</text>
+          <text x="6" y="${cy - 5}" font-size="10" fill="currentColor" opacity=".75">KAEL</text>
+          <text x="${W - 6}" y="${cy - 5}" text-anchor="end" font-size="10" fill="currentColor" opacity=".75">GOVERNO</text>
+          <circle cx="${x}" cy="${y}" r="${7 + rep.ficha / 20}" fill="${cor}" fill-opacity=".25"/>
+          <circle cx="${x}" cy="${y}" r="5" fill="${cor}" stroke="#fff" stroke-width="1.5"><title>Povo ${sinal2(rep.povo)} · Lado ${sinal2(rep.lado)}</title></circle>
+        </svg>
+        <div style="flex:1;min-width:220px;display:grid;gap:.7rem">
+          <div class="tt-box rep rep-${rep.povo < -10 ? 'neg' : rep.povo > 10 ? 'pos' : 'zero'}"><span class="caps">Com o povo</span>
+            <b>${sinal2(rep.povo)} <small>${esc(rep.nome)}</small></b><small class="muted">${esc(rep.efeito)}</small>
+            ${rep.povo !== rep.povoAnotado ? `<small class="muted">Anotada ${sinal2(rep.povoAnotado)}, com os Traços ${sinal2(rep.povo)}.</small>` : ''}
+            ${ctrl('povo', 'Povo', rep.povoAnotado, -100)}</div>
+          <div class="tt-box"><span class="caps">Governo ↔ Kael</span>
+            <b>${rep.lado === 0 ? '0' : (rep.lado > 0 ? 'Governo ' : 'Kael ') + Math.abs(rep.lado)} <small>${esc(rep.ladoFaixa.nome)}</small></b><small class="muted">${esc(rep.ladoFaixa.efeito)}</small>
+            ${ctrl('lado', 'Lado (− Kael · + Governo)', rep.lado, -100)}</div>
+          <div class="tt-box"><span class="caps">Ficha no governo</span>
+            <b>${rep.ficha} <small>${esc(rep.fichaFaixa.nome)}</small></b>
+            <div style="height:6px;border-radius:3px;background:rgba(127,127,127,.25);margin:.3rem 0 0"><div style="height:6px;border-radius:3px;width:${rep.ficha}%;background:var(--gold, #c9a227)"></div></div>
+            <small class="muted">${esc(rep.fichaFaixa.efeito)}</small>
+            ${ctrl('ficha', 'Ficha', rep.ficha, 0)}</div>
+        </div>
+      </div>`;
+  }
   function renderCampanha(el, f, c) {
     const mestre = LD.store.isMaster();
     const k = R.campanhaDe(f); const rep = R.reputacaoDe(f);
@@ -1496,11 +1536,8 @@
     el.innerHTML = `
       <p class="camp-egide">${f.novaEgide ? '<span class="tag ok">🛡️ Membro da Nova Égide</span>' : '<span class="tag">Fora da Nova Égide</span>'}
         ${mestre ? `<button class="btn sm" data-egide>${f.novaEgide ? 'Tirar da Nova Égide' : 'Marcar como Nova Égide'}</button>` : ''}</p>
+      ${repMapa(f, rep, mestre)}
       <div class="treino-topo">
-        <div class="tt-box rep rep-${rep.valor < 0 ? 'neg' : rep.valor > 0 ? 'pos' : 'zero'}"><span class="caps">Reputação Pública</span>
-          <b>${sinal(rep.valor)} <small>${esc(rep.nome)}</small></b><small class="muted">${esc(rep.efeito)}</small>
-          ${rep.valor !== k.reputacao ? `<small class="muted">Anotada ${sinal(k.reputacao)}, com os Traços ${sinal(rep.valor)}.</small>` : ''}
-          ${mestre ? `<div class="btn-row"><button class="btn sm" data-rep="-1">−1</button><button class="btn sm" data-rep="1">+1</button></div>` : ''}</div>
         <div class="tt-box"><span class="caps">Patrulhas e Edições Especiais</span><b>${k.patrulhas}</b>
           <small class="muted">${R.ptDePatrulhas(f) ? `+${R.ptDePatrulhas(f)} PT já ganhos · ` : ''}próximo PT em ${prox}</small>
           ${mestre ? `<div class="btn-row"><button class="btn sm" data-pat="-1">−1</button><button class="btn sm" data-pat="1">+1</button></div>` : ''}</div>
@@ -1527,7 +1564,14 @@
       if (tira && perde.length && !LD.ui.confirmar(`Tirar ${titulo(f)} da Nova Égide? Perde: ${perde.join(', ')}.`)) return;
       mudar(f.id, (x) => { x.novaEgide = !tira; }).then(() => LD.ui.toast(tira ? `${titulo(f)} saiu da Nova Égide.${perde.length ? ' Itens do Observatório devolvidos.' : ''}` : `${titulo(f)} agora é da Nova Égide.`));
     });
-    el.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => salvar((cp) => { cp.reputacao = R.clamp(cp.reputacao + num(b.dataset.rep), -3, 3); })));
+    el.querySelectorAll('[data-rep2]').forEach((b) => b.addEventListener('click', () => {
+      const [eixo, d] = b.dataset.rep2.split(':');
+      salvar((cp) => { const lim = eixo === 'ficha' ? [0, 100] : [-100, 100]; cp.rep2[eixo] = R.clamp(cp.rep2[eixo] + num(d), lim[0], lim[1]); cp.reputacao = (LD.REPUTACAO.find((r) => cp.rep2.povo >= r.min && cp.rep2.povo <= r.max) || {}).v || 0; });
+    }));
+    el.querySelectorAll('[data-rep2-set]').forEach((inp) => inp.addEventListener('change', () => {
+      const eixo = inp.dataset.rep2Set;
+      salvar((cp) => { const lim = eixo === 'ficha' ? [0, 100] : [-100, 100]; cp.rep2[eixo] = R.clamp(Math.round(num(inp.value)), lim[0], lim[1]); cp.reputacao = (LD.REPUTACAO.find((r) => cp.rep2.povo >= r.min && cp.rep2.povo <= r.max) || {}).v || 0; });
+    }));
     el.querySelectorAll('[data-pat]').forEach((b) => b.addEventListener('click', () => salvar((cp) => { cp.patrulhas = Math.max(0, cp.patrulhas + num(b.dataset.pat)); })));
     el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const [l, i] = b.dataset.del.split(':'); salvar((cp) => { cp[l].splice(num(i), 1); }); }));
     el.querySelectorAll('[data-niv]').forEach((b) => b.addEventListener('click', () => { const [l, i, d] = b.dataset.niv.split(':'); salvar((cp) => { const it = cp[l][num(i)]; if (it) it.nivel = R.clamp(num(it.nivel) + num(d), 0, 3); }); }));

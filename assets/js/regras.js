@@ -198,7 +198,7 @@
     ['reflexos_gato', 'Reflexos de Gato', 2, '+2 na Iniciativa. Nunca fica Desequilibrado por queda.'],
     ['duro_de_matar', 'Duro de Matar', 2, '+5 PV, e o Ainda de Pé funciona uma vez a mais por sessão.'],
     ['maos_de_ouro', 'Mãos de Ouro', 2, 'Vantagem em Tecnologia sem ferramentas.'],
-    ['heroi_do_povo', 'Herói do Povo', 2, 'Começa com Reputação +1. Civis de um distrito ajudam sem pedir.'],
+    ['heroi_do_povo', 'Herói do Povo', 2, 'Começa com +15 de Reputação com o Povo. Civis de um distrito ajudam sem pedir.'],
     ['rico', 'Rico', 2, 'Começa com US$ 15.000 a mais.'],
     ['sexto_sentido', 'Sexto Sentido', 2, 'Uma vez por cena, age primeiro numa emboscada.'],
     ['treino_militar', 'Treino Militar', 2, '+1 grau de graça em Pontaria (pode passar do teto).'],
@@ -218,7 +218,7 @@
     ['dependente', 'Dependente', 2, 'Alguém que depende do herói: o alvo preferido dos vilões.'],
     ['codigo_rigido', 'Código Rígido', 2, 'Uma regra que nunca quebra, mesmo quando custa caro.'],
     ['fragil', 'Frágil', 2, '−5 PV.'],
-    ['fama_ruim', 'Fama Ruim', 2, 'Começa com Reputação −1.'],
+    ['fama_ruim', 'Fama Ruim', 2, 'Começa com −15 de Reputação com o Povo.'],
     ['sem_lugar', 'Sem Lugar', 2, 'Sem casa e sem emprego: começa sem dinheiro.']
   ].map(([key, nome, custo, efeito]) => ({ key, nome, custo, efeito }));
   const MAX_DEFEITOS = 2;
@@ -517,26 +517,54 @@
     if (key === 'pontaria' && hasTraco(f, 'treino_militar')) g += 1;
     return clamp(g, 0, 6);
   }
-  // Campanha: Reputação Pública (−3 a +3), Patrulhas (a cada 3, +1 PT), Vínculos, Contatos, Pistas, Consequências, Missões.
+  // Campanha: Reputação em dois eixos (17/12), Patrulhas (a cada 3, +1 PT), Vínculos, Contatos, Pistas, Consequências, Missões.
+  // Povo (vertical): −100 supervilão … +100 o ápice de herói da cidade.
+  // Lado (horizontal): −100 alinhado à Kael … +100 alinhado ao Governo (DAME/EFI). 0 = independente.
+  // Ficha no governo: 0 a 100, quanto o governo sabe da pessoa (bom ou ruim).
   const REPUTACAO = [
-    { v: -3, nome: 'Ameaça', efeito: 'O DAME caça. Civis fogem. A polícia atira primeiro.' },
-    { v: -2, nome: 'Perigoso', efeito: 'Manchetes contra. Civis não colaboram.' },
-    { v: -1, nome: 'Suspeito', efeito: 'A polícia pede documentos. Os Registrados vigiam.' },
-    { v: 0, nome: 'Desconhecido', efeito: 'Ninguém sabe quem é.' },
-    { v: 1, nome: 'Promissor', efeito: 'Civis ajudam. A imprensa quer entrevista.' },
-    { v: 2, nome: 'Herói', efeito: 'Portas se abrem. Os Registrados respeitam.' },
-    { v: 3, nome: 'Ícone', efeito: 'A multidão segue. Uma vez por Edição, a cidade faz algo a pedido do herói.' }
+    { v: -3, min: -100, max: -76, nome: 'Ameaça', efeito: 'O DAME caça. Civis fogem. A polícia atira primeiro.' },
+    { v: -2, min: -75, max: -41, nome: 'Perigoso', efeito: 'Manchetes contra. Civis não colaboram.' },
+    { v: -1, min: -40, max: -11, nome: 'Suspeito', efeito: 'A polícia pede documentos. Os Registrados vigiam.' },
+    { v: 0, min: -10, max: 10, nome: 'Desconhecido', efeito: 'Ninguém sabe quem é.' },
+    { v: 1, min: 11, max: 40, nome: 'Promissor', efeito: 'Civis ajudam. A imprensa quer entrevista.' },
+    { v: 2, min: 41, max: 75, nome: 'Herói', efeito: 'Portas se abrem. Os Registrados respeitam.' },
+    { v: 3, min: 76, max: 100, nome: 'Ícone', efeito: 'A multidão segue. Uma vez por Edição, a cidade faz algo a pedido do herói.' }
   ];
+  const REP_LADO = [
+    { min: -100, max: -61, nome: 'Ativo da Kael', efeito: 'A Kael abre portas e cobra favores. O Governo te trata como peça da empresa.' },
+    { min: -60, max: -21, nome: 'Simpático à Kael', efeito: 'A Kael te conhece pelo nome e prefere você vivo.' },
+    { min: -20, max: 20, nome: 'Independente', efeito: 'Nenhum dos dois conta com você.' },
+    { min: 21, max: 60, nome: 'Cooperativo', efeito: 'O Governo atende o seu telefone. A Kael desconfia.' },
+    { min: 61, max: 100, nome: 'Homem do Governo', efeito: 'O DAME e o EFI te chamam primeiro. A Kael te trata como inimigo.' }
+  ];
+  const REP_FICHA = [
+    { min: 0, max: 0, nome: 'Sem ficha', efeito: 'O governo não sabe que você existe.' },
+    { min: 1, max: 25, nome: 'Um nome numa lista', efeito: 'Uma descrição, um apelido, uma foto ruim.' },
+    { min: 26, max: 50, nome: 'Ficha aberta', efeito: 'Têm o seu rosto e o que você faz. Às vezes, o seu nome.' },
+    { min: 51, max: 75, nome: 'Vigiado', efeito: 'Sabem onde você dorme. Alguém lê o seu relatório toda semana.' },
+    { min: 76, max: 100, nome: 'Prioridade', efeito: 'Existe uma pasta só sua e uma equipe com ordem de te achar.' }
+  ];
+  const faixa = (lista, v) => lista.find((r) => v >= r.min && v <= r.max) || lista[0];
   const VINCULOS = ['Estranho', 'Conhecido', 'Próximo', 'Íntimo'];
   function campanhaDe(f) {
     const c = f.campanha || {};
-    return { reputacao: clamp(Math.floor(num(c.reputacao)), -3, 3), patrulhas: Math.max(0, Math.floor(num(c.patrulhas))),
+    const antigo = clamp(Math.floor(num(c.reputacao)), -3, 3);
+    const r2 = c.rep2 || {};
+    const rep2 = {
+      povo: clamp(Math.round(r2.povo !== undefined ? num(r2.povo) : antigo * 25), -100, 100),
+      lado: clamp(Math.round(num(r2.lado)), -100, 100),
+      ficha: clamp(Math.round(num(r2.ficha)), 0, 100)
+    };
+    return { reputacao: antigo, rep2, patrulhas: Math.max(0, Math.floor(num(c.patrulhas))),
       vinculos: c.vinculos || [], contatos: c.contatos || [], pistas: c.pistas || [], consequencias: c.consequencias || [], missoes: c.missoes || [] };
   }
-  // Reputação que vale: a anotada pela mestragem + os Traços (Herói do Povo +1, Fama Ruim −1).
+  // Reputação que vale: a anotada pela mestragem + os Traços (Herói do Povo +15, Fama Ruim −15, no eixo do Povo).
   function reputacaoDe(f) {
-    const v = clamp(campanhaDe(f).reputacao + (hasTraco(f, 'heroi_do_povo') ? 1 : 0) - (hasTraco(f, 'fama_ruim') ? 1 : 0), -3, 3);
-    return Object.assign({ valor: v }, REPUTACAO.find((r) => r.v === v));
+    const k = campanhaDe(f);
+    const povo = clamp(k.rep2.povo + (hasTraco(f, 'heroi_do_povo') ? 15 : 0) - (hasTraco(f, 'fama_ruim') ? 15 : 0), -100, 100);
+    const t = faixa(REPUTACAO, povo);
+    return Object.assign({}, t, { valor: t.v, povo, povoAnotado: k.rep2.povo, lado: k.rep2.lado, ficha: k.rep2.ficha,
+      ladoFaixa: faixa(REP_LADO, k.rep2.lado), fichaFaixa: faixa(REP_FICHA, k.rep2.ficha) });
   }
   const ptDePatrulhas = (f) => Math.floor(campanhaDe(f).patrulhas / 3);
 
@@ -1206,6 +1234,6 @@
   LD.DINHEIRO_PARTIDA = DINHEIRO_PARTIDA; LD.SALARIOS = SALARIOS;
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
-  LD.REPUTACAO = REPUTACAO; LD.VINCULOS = VINCULOS;
+  LD.REPUTACAO = REPUTACAO; LD.REP_LADO = REP_LADO; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
   LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, recursos, hasTraco, combinarProtecoes };
 })();

@@ -12,7 +12,7 @@
   const NOMES = {
     nome: 'Nome civil', codinome: 'Nome de herói', simbolo: 'Símbolo', alinhamento: 'Alinhamento', origem: 'Origem', arquetipo: 'Arquétipo',
     estiloPoder: 'Estilo de Poder', tradicao: 'Tradição', 'potencial.resultado': 'Potencial', feNoDestino: 'Fé no Destino',
-    ascensao: 'Classe', 'campanha.reputacao': 'Reputação', 'campanha.patrulhas': 'Patrulhas', aprovada: 'Aprovação', novaEgide: 'Nova Égide', salario: 'Salário', creditos: 'Créditos', gastoTotal: 'Gastos',
+    ascensao: 'Classe', 'campanha.reputacao': 'Reputação', 'campanha.rep2.povo': 'Reputação · Povo', 'campanha.rep2.lado': 'Reputação · Governo/Kael', 'campanha.rep2.ficha': 'Ficha no governo', 'campanha.patrulhas': 'Patrulhas', aprovada: 'Aprovação', novaEgide: 'Nova Égide', salario: 'Salário', creditos: 'Créditos', gastoTotal: 'Gastos',
     recursos: 'Dinheiro inicial', recursosOpcao: 'Opção de dinheiro', inicialFixo: 'Dinheiro inicial (aprovado)', ptTreino: 'PT de treino (mestragem)', bonusPV: 'Bônus de PV',
     'bonus.pt': 'Bônus de PT', 'bonus.pp': 'Bônus de PP', 'bonus.det': 'Bônus de Determinação',
     'medidores.pv': 'PV', 'medidores.energia': 'Energia', 'medidores.det': 'Determinação', 'medidores.fadiga': 'Fadiga', 'medidores.sussurro': 'Sussurro',

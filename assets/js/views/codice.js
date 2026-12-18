@@ -37,6 +37,13 @@ REAÇÕES  Esquivar 1d20 + AGI + Esquiva ≥ ataque → errou
       ['PV máximo', '30 + VIG × 5 + 3 por degrau de Classe'], ['Defesa', '10 + Esquiva + bônus'], ['Resistência', 'VIG + Proteção (mínimo Classe × 5)'], ['Potência', 'Classe × 5 em todo dano (Treinados 5; com arma, a maior)'],
       ['Iniciativa', '1d20 + AGI + Percepção'], ['Energia máxima', '4 + VIG (Arcanos: 4 + VON), +1 na Classe 1,7, 2,7 e 3,7'], ['Percepção passiva', '10 + VON + Percepção'], ['CD dos poderes', '10 + Grau'],
       ['Reflexos / Fortitude / Mente', 'AGI + Acrobacia / VIG + Resiliência / VON + Concentração'], ['Carga', '25 kg (a mochila, sempre)']])],
+    ['reputacao', 'Reputação', () => `
+      <p><b>Dois eixos e uma ficha.</b> A Reputação mostra o que a cidade pensa de você, e cada ficha tem o seu mapa na aba Campanha.</p>
+      ${tabela(['Eixo', 'Vai de', 'O que mede'], [['Povo (vertical)', '−100 a +100', 'De supervilão a o maior herói da cidade.'], ['Governo ↔ Kael (horizontal)', '−100 Kael · +100 Governo', 'Com quem você está alinhado. No meio, independente.'], ['Ficha no governo', '0 a 100', 'Quanto o governo sabe de você, bom ou ruim. Disfarce deixa o povo sem saber, mas o governo anota.']])}
+      ${tabela(['Povo', 'Faixa', 'Efeito'], LD.REPUTACAO.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
+      ${tabela(['Governo ↔ Kael', 'Faixa', 'Efeito'], LD.REP_LADO.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
+      ${tabela(['Ficha', 'Faixa', 'Efeito'], LD.REP_FICHA.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
+      <p class="muted small">Herói do Povo dá +15 no Povo; Fama Ruim, −15. A mestragem move os valores depois de cada cena.</p>`],
     ['energia', 'Energia', () => `${tabela(['Gasto', 'Custo'], [['Intensificar (+2d6 no dano)', '1 por uso, até 3'], ['Técnica', '2'], ['Façanha de Poder', '2'], ['Suprema', '5'], ['Sustentar', '1 por rodada'], ['Feitiço', 'o Grau']])}
       <p>Ganha-se: 2 no início de cada combate; +1 num crítico, numa Quebra, num Resgate; +2 ao trazer a Fraqueza; tudo num descanso de verdade.</p>`],
     ['medidores', 'Fadiga, Sussurro e descanso', () => `
