@@ -40,7 +40,7 @@
       nome: '', codinome: '', conceito: '', simbolo: '', retrato: '', alinhamento: 'heroi', nivel: 1,
       origem: '', origem2: '', origemBonus: [], aumentos: [], atributos: {}, potencial: { resultado: '', rolagens: 1 }, feNoDestino: true,
       arquetipo: '', arquetipoProprio: { nome: '', habilidade: '' }, estiloPoder: '', assinatura2: '', tradicao: '',
-      poderes: [], grimorio: [], pericias: {}, estilos: {}, qualidades: [], defeitos: [], fraquezas: [],
+      poderes: [], tecnica: { nome: '', poder: '', efeito: '', limite: '', acerto: 'bonus', dano: true, suprema: '' }, tecnicaOk: '', grimorio: [], pericias: {}, estilos: {}, qualidades: [], defeitos: [], fraquezas: [],
       recursos: 1, recursosOpcao: '', creditos: 0, gastoTotal: 0, salario: 0, semanaSalario: '', extrato: [], inicialFixo: null, vidaCivil: { emprego: '', mora: '', identidadeSecreta: true, quemSabe: '' },
       perda: '', historia: '', aparencia: '', notas: '', inventario: [], kits: null, novaEgide: false,
       medidores: null, compras: [], campanha: { reputacao: 0, patrulhas: 0, vinculos: [], contatos: [], pistas: [], consequencias: [], missoes: [] }, bonus: { pt: 0, pp: 0, det: 0 }, ptTreino: 0, ascensao: 0, bonusPV: 0, aprovada: false
@@ -206,6 +206,7 @@
         ${classeTag(c.classe)}
         ${num(f.boosts) ? `<span class="tag gold" title="O dono deu ${num(f.boosts)} boost(s) no servidor">${'💎'.repeat(Math.min(2, num(f.boosts)))} Booster</span>` : ''}
         ${f.aprovada ? '<span class="tag ok">✓ Aprovada</span>' : pend ? `<span class="tag warn">Falta ${pend}</span>` : '<span class="tag gold">Pronta</span>'}
+        ${LD.store.isMaster() && tecnicaPendente(f) ? '<span class="tag warn" title="Falta aprovar a Técnica">Técnica nova</span>' : ''}
         ${podeApagar(f) ? `<button class="btn sm plain danger hc-del" data-apagar-lista="${esc(f.id)}" title="Apagar ficha">🗑</button>` : ''}
       </div>
     </article>`;
@@ -464,9 +465,11 @@
         ${outras.map((p) => `<button class="ap-per" data-per="${p.key}" title="${esc(p.desc)}">${esc(p.nome)} <b>${sinal(c.A[p.attr])}</b>${marcaTag(marcas[p.key])}</button>`).join('')}
       </div></details>
 
+      ${blocoTecnica(f, c, editar)}
+
       ${f.poderes.length ? `<div class="subsect"><span>Poderes</span></div>
         <div class="pow-play">${f.poderes.map((p) => poderResumo(f, p, c)).join('')}</div>
-        <details class="more"><summary>Quanto custa em Energia</summary><p class="small">Intensificar (+2d6 no dano) 1 · Técnica 2 · Façanha de Poder 2 · Suprema 5 · Sustentar 1 por rodada.</p></details>` : ''}
+        <details class="more"><summary>Quanto custa em Energia</summary><p class="small">Intensificar (+2d6 no dano) 1 · Manobra de Estilo 2 · Façanha de Poder 2 · Técnica 4 · Suprema 5 · Sustentar 1 por rodada.</p></details>` : ''}
 
       ${f.grimorio.length ? `<div class="subsect"><span>Grimório</span></div>
         <div class="atk-list">${f.grimorio.map((ft, i) => { const x = R.feitico(f, ft, c); return `
@@ -523,6 +526,7 @@
       LD.ui.rolarDano('Dano · ' + a.nome, a.expr, crit);
       if (crit) { st.critico = null; renderJogar(el, f, c, editar); }
     }));
+    ligarTecnica(el, f, c);
     el.querySelectorAll('[data-conj]').forEach((b) => b.addEventListener('click', () => {
       const ft = f.grimorio[+b.dataset.conj]; const x = R.feitico(f, ft, c);
       if (x.livre) { LD.ui.registrarRolagem({ titulo: `${titulo(f)} · ${ft.nome}`, total: '✓', detalhe: 'Feitiço livre: sem teste e sem Energia.' }); return; }
@@ -540,6 +544,87 @@
       const p = f.poderes.find((x) => x.id === b.dataset.podatk); const a = R.ataquePoder(f, p, c);
       LD.ui.rolarDano('Cura · ' + (p.nome || ''), `${p.grau}d6+${c.A[a.attr]}`);
     }));
+  }
+
+  /* ---------- Técnica: a máxima do personagem ---------- */
+  function tecnicaPendente(f) { return !!((f.tecnica || {}).nome && f.tecnicaOk !== R.assinaturaTecnica(f.tecnica)); }
+  function linhaTecnica(x, forma) {
+    const T = R.TECNICA;
+    return `<div class="atk">
+      <div class="atk-n">${forma === 'suprema' ? 'Forma Suprema' : 'Técnica'}<div class="muted tiny">${x.expr ? `${esc(x.com)} · dano 50% maior` : 'sem dano'}${forma === 'suprema' ? ' · Grau + 2 · uma por cena' : ''}</div></div>
+      <button class="btn-primary small-btn" data-tec-usar="${forma}">Usar (−${x.custo} Energia)</button>
+      ${x.expr ? `<button class="roll" data-tec-ac="${forma}">Acerto ${sinal(x.bonus)}${x.vantagem ? ' com Vantagem' : ''}</button>
+        <button class="roll dmg ${st.critico === `${x.fichaId}:tec` ? 'armed' : ''}" data-tec-dano="${forma}">${st.critico === `${x.fichaId}:tec` ? 'Crítico!' : `Dano (${esc(x.expr)}) × ${String(T.mult).replace('.', ',')}`}</button>` : ''}
+      ${x.cd ? `<span class="tag" title="Se o alvo puder resistir, ele testa contra esta CD.">CD ${x.cd}${x.vantagem ? ' · alvo com Desvantagem' : ''}</span>` : ''}
+    </div>`;
+  }
+  function blocoTecnica(f, c, editar, construindo) {
+    const x = R.tecnica(f, c);
+    const mestre = LD.store.isMaster();
+    const bt = editar ? `<button class="btn" data-tec-editar>${x ? 'Editar Técnica' : '＋ Criar Técnica'}</button>` : '';
+    if (!x) return editar ? `<div class="subsect"><span>Técnica</span></div><p class="muted small">A máxima do personagem: distorce um poder para fazer algo que só ele consegue. 4 de Energia.</p><div class="btn-row">${bt}</div>` : '';
+    x.fichaId = f.id;
+    const s = x.temSuprema ? R.tecnica(f, c, true) : null; if (s) s.fichaId = f.id;
+    return `<div class="subsect"><span>Técnica</span><span class="tag ${x.aprovada ? 'ok' : 'warn'}">${x.aprovada ? '✓ Aprovada' : 'Esperando a mestragem'}</span></div>
+      <div class="sig panel">
+        <div><b>${esc(x.nome)}</b> <span class="muted small">${x.semPoder ? 'o poder ligado saiu da ficha: escolha outro' : esc(x.ligada)}</span></div>
+        ${x.efeito ? `<div><span class="caps">Efeito</span> ${esc(x.efeito)}</div>` : ''}
+        ${x.limite ? `<div><span class="caps">Limite</span> ${esc(x.limite)}</div>` : ''}
+        ${x.temSuprema && x.suprema ? `<div><span class="caps">Suprema</span> ${esc(x.suprema)}</div>` : ''}
+      </div>
+      ${x.aprovada && editar && !construindo && !x.semPoder ? `<div class="atk-list">${linhaTecnica(x, 'tecnica')}${s && s.suprema ? linhaTecnica(s, 'suprema') : ''}</div>` : ''}
+      <div class="btn-row">${bt}${mestre && !x.aprovada && !x.semPoder ? '<button class="btn-primary" data-tec-aprovar>Aprovar Técnica</button>' : ''}</div>`;
+  }
+  function ligarTecnica(el, f, c) {
+    const pega = (forma) => R.tecnica(f, c, forma === 'suprema');
+    el.querySelectorAll('[data-tec-editar]').forEach((b) => b.addEventListener('click', () => editarTecnica(f)));
+    el.querySelectorAll('[data-tec-aprovar]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => { x.tecnicaOk = R.assinaturaTecnica(x.tecnica); })));
+    el.querySelectorAll('[data-tec-usar]').forEach((b) => b.addEventListener('click', () => {
+      const forma = b.dataset.tecUsar; const x = pega(forma); const m = f.medidores;
+      if (m.energia < x.custo) { LD.ui.toast(`Falta Energia: a ${forma === 'suprema' ? 'Suprema' : 'Técnica'} custa ${x.custo} e você tem ${m.energia}.`, 'erro'); return; }
+      if (forma === 'suprema' && m.supremaUsada) { LD.ui.toast('A Suprema já foi usada nesta cena. Descanse para usar de novo.', 'erro'); return; }
+      LD.ui.registrarRolagem({ titulo: `${titulo(f)} · ${x.nome}`, total: `−${x.custo}`, detalhe: `Energia ${m.energia} → ${m.energia - x.custo}${x.cd ? ` · CD ${x.cd}` : ''}` });
+      mudar(f.id, (y) => { y.medidores.energia = Math.max(0, num(y.medidores.energia) - x.custo); if (forma === 'suprema') y.medidores.supremaUsada = true; });
+    }));
+    el.querySelectorAll('[data-tec-ac]').forEach((b) => b.addEventListener('click', () => {
+      const x = pega(b.dataset.tecAc); const antes = st.modo;
+      // Vantagem e Desvantagem se anulam.
+      if (x.vantagem) st.modo = antes === 'desvantagem' ? 'normal' : 'vantagem';
+      const r = rolar(f, 'Técnica · ' + x.nome, x.bonus, 'ataque'); st.modo = antes;
+      if (r.natural === 20) { st.critico = `${f.id}:tec`; LD.ui.toast('20 natural: crítico! O próximo dano sai no máximo. +1 Energia.'); renderJogar(el, f, c, true); }
+    }));
+    el.querySelectorAll('[data-tec-dano]').forEach((b) => b.addEventListener('click', () => {
+      const x = pega(b.dataset.tecDano); const crit = st.critico === `${f.id}:tec`;
+      const r = R.rolarExpr(x.expr, crit); if (!r) return;
+      LD.ui.registrarRolagem({ titulo: `Dano · ${x.nome}${crit ? ' · crítico' : ''}`, total: Math.floor(r.total * x.mult), detalhe: `(${x.expr} [${r.dados.join(', ')}]${crit ? ' + dados no máximo' : ''} = ${r.total}) × ${String(x.mult).replace('.', ',')}` });
+      if (crit) { st.critico = null; renderJogar(el, f, c, true); }
+    }));
+  }
+  function editarTecnica(f) {
+    const t = Object.assign({ acerto: 'bonus', dano: true }, f.tecnica);
+    const opcoes = [{ key: '', nome: 'Combate físico (corpo ou arma)' }].concat(f.poderes.map((p) => ({ key: p.id, nome: p.nome || (LD.byKey(LD.PODERES, p.base) || {}).nome || 'Poder' })));
+    const { field, input, textarea, select, checkbox } = LD.ui;
+    LD.ui.openDrawer({
+      eyebrow: titulo(f), title: t.nome ? 'Editar Técnica' : 'Criar Técnica',
+      body: `<div class="caption">Uma por personagem. Ela muda <b>o que</b> o poder consegue fazer, por um momento. 4 de Energia, dano 50% maior. A mestragem aprova; se você mudar o texto, ela aprova de novo.</div>
+        ${field('Nome', input('nome', t.nome, 'maxlength="60"'))}
+        ${field('Ligada a', select('poder', opcoes, t.poder || ''))}
+        ${field('O que ela faz', textarea('efeito', t.efeito, 'rows="4" maxlength="600"'), 'O que ninguém mais consegue fazer com esse mesmo poder?')}
+        ${field('Limite', textarea('limite', t.limite, 'rows="2" maxlength="300"'), 'O que ela cobra, ou quando não funciona.')}
+        ${field('No acerto', select('acerto', [{ key: 'bonus', nome: '+2 no acerto' }, { key: 'vantagem', nome: 'Vantagem' }], t.acerto), 'Sem dano: CD +2, ou o alvo resiste com Desvantagem.')}
+        ${checkbox('dano', t.dano !== false, 'Causa dano')}
+        ${R.degrau(f) >= R.TECNICA.degrauSuprema ? field('Suprema: como ela evolui', textarea('suprema', t.suprema, 'rows="3" maxlength="600"'), '5 de Energia, Grau + 2, uma por cena.') : ''}`,
+      foot: '<button class="btn-primary" data-tec-salvar>Salvar</button>',
+      onMount: (d) => d.querySelector('[data-tec-salvar]').addEventListener('click', () => {
+        const v = LD.ui.readForm(d);
+        ['nome', 'efeito', 'limite', 'suprema'].forEach((k) => { v[k] = String(v[k] === undefined ? t[k] || '' : v[k]).trim(); });
+        if (!v.nome || !v.efeito || !v.limite) { LD.ui.toast('Preencha nome, efeito e limite.', 'erro'); return; }
+        const igual = LD.store.list('personagens').find((o) => o.id !== f.id && o.tecnica && LD.rules.slug(o.tecnica.nome || '') === LD.rules.slug(v.nome));
+        if (igual) { LD.ui.toast(`Já existe uma Técnica com esse nome (${titulo(igual)}). Toda Técnica é única.`, 'erro'); return; }
+        mudar(f.id, (x) => { x.tecnica = { nome: v.nome, poder: v.poder || '', efeito: v.efeito, limite: v.limite, acerto: v.acerto, dano: !!v.dano, suprema: v.suprema }; });
+        LD.ui.closeDrawer(); LD.ui.toast('Técnica salva. Falta a mestragem aprovar.');
+      })
+    });
   }
 
   function stat(nome, valor, sub) {
@@ -603,17 +688,17 @@
       if (tipo === 'curto') {
         m.pv = Math.min(c.pvMax, m.pv + Math.floor(c.pvMax / 4) + 2 * c.G('vitalidade'));
         m.energia = Math.max(m.energia, Math.floor(c.energiaMax / 2));
-        m.fadiga = Math.max(0, m.fadiga - 1);
+        m.fadiga = Math.max(0, m.fadiga - 1); m.supremaUsada = false;
       } else if (tipo === 'longo' || tipo === 'seguro') {
         m.pv = c.pvMax; m.energia = c.energiaMax;
         if (tipo === 'seguro') {
           m.fadiga = 0; m.sussurro = Math.max(0, m.sussurro - 1);
           Object.values(x.kits).forEach((k) => { k.atual = k.max; });
         } else m.fadiga = Math.max(0, m.fadiga - 1);
-        m.aindaDePe = false; m.reservaUsada = false;
+        m.aindaDePe = false; m.reservaUsada = false; m.supremaUsada = false;
         if (x.treino && (x.treino.distensao || []).length) x.treino.distensao = [];
       } else if (tipo === 'sessao') {
-        m.det = c.detMax; m.aindaDePe = false; m.reservaUsada = false;
+        m.det = c.detMax; m.aindaDePe = false; m.reservaUsada = false; m.supremaUsada = false;
       }
       LD.ui.toast({ curto: 'Descanso curto.', longo: 'Descanso longo.', seguro: 'Descanso em lugar seguro: Kits reabastecidos.', sessao: `Nova sessão: ${c.recursoNome} cheia.` }[tipo]);
     });
@@ -968,9 +1053,11 @@
         ${f.origem === 'desperto' ? field('Segunda Assinatura (Desperto)', select('assinatura2', [{ key: '', nome: '—' }].concat(LD.ESTILOS_PODER.filter((x) => x.key !== f.estiloPoder).map((x) => ({ key: x.key, nome: x.nome }))), f.assinatura2)) : ''}
         ${f.origem === 'arcano' || temEscola ? field('Tradição mágica', select('tradicao', [{ key: '', nome: '—' }].concat(LD.TRADICOES.map((x) => ({ key: x.key, nome: `${x.nome} (${x.attr})` }))), f.tradicao)) : ''}
       </div>
-      ${ep ? `<div class="sig panel"><div><span class="caps">Núcleo</span> ${esc(ep.nucleo)}</div><div><span class="caps">Assinatura</span> ${esc(ep.assinatura)}</div><div><span class="caps">Técnica (2 Energia)</span> ${esc(ep.tecnica)}</div>
+      ${ep ? `<div class="sig panel"><div><span class="caps">Núcleo</span> ${esc(ep.nucleo)}</div><div><span class="caps">Assinatura</span> ${esc(ep.assinatura)}</div><div><span class="caps">Manobra (2 Energia)</span> ${esc(ep.tecnica)}</div>
         ${f.assinatura2 ? `<div><span class="caps">2ª Assinatura</span> ${esc((LD.byKey(LD.ESTILOS_PODER, f.assinatura2) || {}).assinatura || '')}</div>` : ''}</div>` : ''}
       ${f.tradicao ? (() => { const t = LD.byKey(LD.TRADICOES, f.tradicao); return `<div class="sig panel"><div><span class="caps">Conjura com</span> ${t.attr} + ${(LD.byKey(LD.PERICIAS, t.pericia) || {}).nome || 'Ocultismo'}</div><div><span class="caps">Vantagem</span> ${esc(t.vantagem)}</div><div><span class="caps">Limite</span> ${esc(t.limite)}</div></div>`; })() : ''}
+
+      ${blocoTecnica(f, c, true, true)}
 
       <div class="subsect"><span>Poderes da ficha</span><span class="tag ${f.poderes.length >= R.limitePoderes(f) ? 'warn' : ''}">${f.poderes.length} / ${R.limitePoderes(f)} poderes</span><span class="tag gold">${c.ppGastos} / ${c.ppTotal} PP</span></div>
       <div class="pow-play">${f.poderes.map((p) => poderResumo(f, p, c, `${num(p.grau) < c.grauMax ? `<button class="btn-primary small-btn" data-sobe="${esc(p.id)}" ${R.custoPoder(p).proximo > c.ppLivres ? 'disabled title="Faltam PP"' : ''}>Aprimorar (+${R.custoPoder(p).proximo} PP)</button>` : '<span class="tag">Grau máximo</span>'}${travado(f) ? '' : `<button class="btn" data-editp="${esc(p.id)}">Editar</button>`}<button class="btn plain" data-libp="${esc(p.id)}">Pôr na biblioteca</button>${travado(f) ? '' : `<button class="btn plain danger" data-rmp="${esc(p.id)}">Tirar</button>`}`)).join('') || '<div class="empty small-empty">Nenhum poder ainda.</div>'}</div>
@@ -1001,6 +1088,7 @@
         <div class="btn-row"><button class="btn" data-novof>＋ Criar feitiço</button></div>` : ''}`;
 
     bindCampos(el, f);
+    ligarTecnica(el, f, c);
     const salvarPoder = (p) => mudar(f.id, (x) => {
       const i = x.poderes.findIndex((y) => y.id === p.id);
       if (i > -1) x.poderes[i] = p;

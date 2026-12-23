@@ -38,10 +38,10 @@
             <div class="card-title">${esc(p.nome)}${p.efeito ? ' ★' : ''}</div><div class="small">${esc(p.desc)}</div>
             ${p.efeito ? `<div class="caption" style="margin:4px 0 0">${esc(p.efeito)}</div>` : ''}</article>`).join('')}</div>`).join('')}`;
     } else if (a === 'poder') {
-      el.innerHTML = `<p class="paper-2">Um Estilo de Poder por herói, gratuito: dá a Assinatura (sempre ativa) e a Técnica (2 Energia). Despertos ganham a Assinatura de um segundo estilo.</p>
+      el.innerHTML = `<p class="paper-2">Um Estilo de Poder por herói, gratuito: dá a Assinatura (sempre ativa) e a Manobra (2 Energia). A Técnica é outra coisa: cada personagem cria a sua. Despertos ganham a Assinatura de um segundo estilo.</p>
         <div class="grid cards">${LD.ESTILOS_PODER.map((e) => `<article class="card static">
           <div class="card-title">${esc(e.nome)}</div><div class="small">${esc(e.nucleo)}</div>
-          <details class="more"><summary>Assinatura e Técnica</summary><div class="small"><b>Assinatura:</b> ${esc(e.assinatura)}</div><div class="small"><b>Técnica:</b> ${esc(e.tecnica)}</div></details></article>`).join('')}</div>`;
+          <details class="more"><summary>Assinatura e Manobra</summary><div class="small"><b>Assinatura:</b> ${esc(e.assinatura)}</div><div class="small"><b>Manobra:</b> ${esc(e.tecnica)}</div></details></article>`).join('')}</div>`;
     } else if (a === 'tracos') {
       el.innerHTML = `<div class="grid two">
         <div><div class="subsect"><span>Qualidades</span></div><table class="tbl"><tbody>${LD.QUALIDADES.map((q) => `<tr><td><b>${esc(q.nome)}</b></td><td class="r">${q.custo} PT</td><td class="small">${esc(q.efeito)}</td></tr>`).join('')}</tbody></table></div>

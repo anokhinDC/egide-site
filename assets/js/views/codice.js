@@ -29,7 +29,7 @@ REAÇÕES  Esquivar 1d20 + AGI + Esquiva ≥ ataque → errou
       ${tabela(['Cobertura', 'Efeito'], [['Meia (carro, mesa)', '+2 de Defesa e Reflexos'], ['Três quartos (pilastra, janela)', '+5'], ['Total (parede)', 'Não pode ser alvo direto']])}`],
     ['classes', 'Classes de Poder', () => `
       <p><b>A Classe é a progressão.</b> Todo herói começa na Classe 1 e sobe um degrau a cada marco da história (não existe nível). Potência = Classe × 5, arredondada. Treinados sobem os mesmos degraus como <b>Ápice</b>: ganham PT e Perícias, mas a força continua humana.</p>
-      ${tabela(['Classe', 'O que ganha'], [['1', 'Criação.'], ['Todo degrau', '+2 PT, +4 PP (Treinados +4 PT), +3 PV.'], ['1,7', 'Grau máximo 5, Perícias até 4, +1 Energia.'], ['2', '+1 num Atributo, +1 poder.'], ['2,7', 'Grau máximo 6, Suprema, Perícias até 5, +1 Energia.'], ['3', '+1 poder.'], ['3,3', '+1 num Atributo.'], ['3,7', 'Grau máximo 7, +1 Energia.'], ['4', '+1 poder. O teto dos jogadores.']])}
+      ${tabela(['Classe', 'O que ganha'], [['1', 'Criação.'], ['Todo degrau', '+2 PT, +4 PP (Treinados +4 PT), +3 PV.'], ['1,7', 'Grau máximo 5, Perícias até 4, +1 Energia.'], ['2', '+1 num Atributo, +1 poder.'], ['2,7', 'Grau máximo 6, a Técnica evolui para Suprema, Perícias até 5, +1 Energia.'], ['3', '+1 poder.'], ['3,3', '+1 num Atributo.'], ['3,7', 'Grau máximo 7, +1 Energia.'], ['4', '+1 poder. O teto dos jogadores.']])}
       <p>Degraus: 1 → 1,3 → 1,7 → 2 → 2,3 → 2,7 → 3 → 3,3 → 3,7 → 4.</p>
       ${tabela(['Classe', 'Nome', 'Potência', 'Feito típico'], [['0', 'Civil', '0', 'Ferir uma pessoa.'], ['1', 'Ápice', '5', 'Derrubar dez capangas.'], ['2', 'Quarteirão', '10', 'Virar um caminhão.'], ['3', 'Cidade', '15', 'Derrubar um arranha-céu.'], ['4', 'Nação', '20', 'Erguer uma montanha.'], ['5', 'Planeta', '25', 'Mover um continente.']])}
       <p>Proteção: a maior, mais metade da segunda. Teto: Classe × 5 + 5. O teto dos jogadores é a Classe 4.</p>`],
@@ -44,8 +44,12 @@ REAÇÕES  Esquivar 1d20 + AGI + Esquiva ≥ ataque → errou
       ${tabela(['Governo ↔ Kael', 'Faixa', 'Efeito'], LD.REP_LADO.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
       ${tabela(['Ficha', 'Faixa', 'Efeito'], LD.REP_FICHA.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
       <p class="muted small">Herói do Povo dá +15 no Povo; Fama Ruim, −15. A mestragem move os valores depois de cada cena.</p>`],
-    ['energia', 'Energia', () => `${tabela(['Gasto', 'Custo'], [['Intensificar (+2d6 no dano)', '1 por uso, até 3'], ['Técnica', '2'], ['Façanha de Poder', '2'], ['Suprema', '5'], ['Sustentar', '1 por rodada'], ['Feitiço', 'o Grau']])}
+    ['energia', 'Energia', () => `${tabela(['Gasto', 'Custo'], [['Intensificar (+2d6 no dano)', '1 por uso, até 3'], ['Técnica (única de cada personagem)', '4'], ['Suprema (a Técnica evoluída, Classe 2,7)', '5'], ['Manobra de Estilo', '2'], ['Façanha de Poder', '2'], ['Sustentar', '1 por rodada'], ['Feitiço', 'o Grau']])}
       <p>Ganha-se: 2 no início de cada combate; +1 num crítico, numa Quebra, num Resgate; +2 ao trazer a Fraqueza; tudo num descanso de verdade.</p>`],
+    ['tecnica', 'Técnica e Suprema', () => `
+      <p><b>A máxima do personagem.</b> Cada personagem tem uma Técnica, ligada a um poder dele. Ela distorce o poder para fazer algo que ele normalmente não faz, e ninguém consegue copiar. Quem luta com o corpo tem uma técnica de combate.</p>
+      ${tabela(['Regra', 'Valor'], [['Custo', '4 de Energia por uso, sempre (nem Cansativo escapa)'], ['Acerto', '+2 ou Vantagem, escolhido ao criar'], ['Dano', '50% maior que o normal. Vale para o total, antes da Resistência'], ['Sem dano (controle, ilusão…)', 'CD +2, ou o alvo resiste com Desvantagem'], ['Intensificar junto', 'Pode: os +2d6 somam por fora, sem os 50%'], ['Limite', 'Toda Técnica tem um limite próprio'], ['Aprovação', 'A mestragem aprova. Se o texto mudar, aprova de novo']])}
+      <p><b>Suprema:</b> na Classe 2,7 a Técnica evolui. A forma Suprema custa 5 de Energia, usa o poder com Grau + 2 (máximo 8) e só sai uma vez por cena.</p>`],
     ['medidores', 'Fadiga, Sussurro e descanso', () => `
       ${tabela(['Fadiga', 'Efeito'], LD.FADIGA.map((x, i) => [String(i), esc(x)]))}
       <p><b>Sussurro</b> (0 a 3): −1 em todas as rolagens por ponto. Com 3, Controlado.</p>

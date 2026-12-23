@@ -346,7 +346,7 @@
   // Cada Falha devolve 1 PP por Grau. Cada uma cobra de um lugar diferente (Fadiga, ação, Defesa, tempo,
   // controle, objeto, ambiente) e dá uma coisa em troca, para ter razão de escolher uma e não outra.
   const FALHAS = [
-    ['cansativo', 'Cansativo', 'Cobra do corpo: cada uso dá +1 Fadiga. Em troca, o poder não gasta Energia em nada (nem Intensificar, Técnica ou Sustentar): o corpo paga no lugar.'],
+    ['cansativo', 'Cansativo', 'Cobra do corpo: cada uso dá +1 Fadiga. Em troca, o poder não gasta Energia em nada (nem Intensificar, Manobra ou Sustentar): o corpo paga no lugar. A Técnica é a exceção: sempre cobra os 4 de Energia.'],
     ['ativacao', 'Ativação', 'Cobra uma Ação Rápida na primeira vez da cena (transformar, armar, acender). Em troca, o primeiro uso depois de ativar tem +2 no teste.'],
     ['limitado', 'Limitado', 'Só funciona numa condição escolhida (à noite, molhado, com raiva, na forma de lobisomem). Em troca, dentro da condição, +2 no teste.'],
     ['incontrolavel', 'Incontrolável', 'Num 1 ou 2 natural, o poder age sozinho (a mestragem escolhe o alvo) e o Estrago sobe 1. Em troca, num 19 ou 20 natural, o efeito sai como se fosse 1 Grau acima (até o Grau máximo da Classe).'],
@@ -1129,6 +1129,41 @@
     return out;
   }
 
+  // Técnica: a máxima do personagem, ligada a um poder dele (ou ao corpo). Custa 4 de Energia, dá +2 no acerto ou Vantagem,
+  // e o dano sai 50% maior. Na Classe 2,7 evolui para Suprema: 5 de Energia e Grau + 2, uma por cena.
+  const TECNICA = { custo: 4, custoSuprema: 5, acerto: 2, mult: 1.5, degrauSuprema: 6 };
+  // O texto aprovado fica guardado: se o jogador mudar a Técnica, ela volta a esperar a mestragem.
+  function assinaturaTecnica(t) { t = t || {}; return JSON.stringify([t.nome || '', t.poder || '', t.efeito || '', t.limite || '', t.acerto || 'bonus', t.dano !== false, t.suprema || '']); }
+  function golpeFisico(f, c) {
+    const media = (e) => { const m = String(e || '').match(/^(\d+)d(\d+)([+-]\d+)?$/); return m ? m[1] * (+m[2] + 1) / 2 + num(m[3]) : 0; };
+    return ataques(f, c).filter((a) => a.attr && a.dados && a.nota === undefined && !/^(Poder|Feitiço)/.test(a.sub || '') && !/na mochila/.test(a.sub || ''))
+      .sort((a, b) => media(b.expr) - media(a.expr))[0];
+  }
+  function tecnica(f, c, comoSuprema) {
+    const t = f.tecnica || {};
+    if (!t.nome) return null;
+    c = c || calc(f);
+    const temSuprema = degrau(f) >= TECNICA.degrauSuprema;
+    const sup = !!(comoSuprema && temSuprema);
+    const p = (f.poderes || []).find((x) => x.id === t.poder);
+    const b = p ? LD.byKey(PODERES, p.base) || {} : {};
+    const g = p ? Math.min(8, num(p.grau, 1) + (sup ? 2 : 0)) : 0;
+    const vantagem = t.acerto === 'vantagem';
+    const mais = vantagem ? 0 : TECNICA.acerto;
+    const out = { nome: t.nome, efeito: t.efeito || '', limite: t.limite || '', suprema: t.suprema || '', temSuprema, ehSuprema: sup, custo: sup ? TECNICA.custoSuprema : TECNICA.custo, vantagem, mult: TECNICA.mult,
+      ligada: p ? p.nome || b.nome || 'Poder' : t.poder ? '' : 'Combate físico', semPoder: !!(t.poder && !p), aprovada: !!f.tecnicaOk && f.tecnicaOk === assinaturaTecnica(t) };
+    if (out.semPoder) return out;
+    if (t.dano !== false) {
+      // Poder de corpo ou de movimento bate com o corpo; os outros batem com o próprio poder.
+      const corpo = !p || (b.tipo !== 'ataque' && ['Corpo', 'Movimento'].includes(b.grupo));
+      const a = corpo ? golpeFisico(f, c) : ataquePoder(f, Object.assign({}, p, { grau: g }), c);
+      out.bonus = a.bonus + mais;
+      out.expr = corpo && sup ? `${d6(a.dados) + 2}d6+${a.danoFixo}` : a.expr;
+      out.com = corpo ? a.nome : out.ligada;
+    } else if (p) { out.cd = 10 + g + mais; }
+    return out;
+  }
+
   function avisos(f, c) {
     const out = [];
     const origem = LD.byKey(ORIGENS, f.origem);
@@ -1237,5 +1272,5 @@
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.REP_LADO = REP_LADO; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
-  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, recursos, hasTraco, combinarProtecoes };
+  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, recursos, hasTraco, combinarProtecoes };
 })();

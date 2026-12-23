@@ -10,12 +10,13 @@
   const TEXTOS = { 'nsfw.galeria': 'Galeria NSFW', historia: 'História', aparencia: 'Aparência', notas: 'Notas', perda: 'A Perda', 'adulto.fetiches': 'Fetiches', 'adulto.limites': 'Limites', retrato: 'Imagem do personagem', conceito: 'Conceito' };
 
   const NOMES = {
+    'tecnica.nome': 'Técnica', 'tecnica.efeito': 'Técnica · efeito', 'tecnica.limite': 'Técnica · limite', 'tecnica.suprema': 'Técnica · Suprema', 'tecnica.acerto': 'Técnica · acerto', 'tecnica.dano': 'Técnica · causa dano', 'tecnica.poder': 'Técnica · poder ligado', tecnicaOk: 'Técnica aprovada',
     nome: 'Nome civil', codinome: 'Nome de herói', simbolo: 'Símbolo', alinhamento: 'Alinhamento', origem: 'Origem', arquetipo: 'Arquétipo',
     estiloPoder: 'Estilo de Poder', tradicao: 'Tradição', 'potencial.resultado': 'Potencial', feNoDestino: 'Fé no Destino',
     ascensao: 'Classe', 'campanha.reputacao': 'Reputação', 'campanha.reputacao.povo': 'Reputação · Povo', 'campanha.reputacao.lado': 'Reputação · Governo/Kael', 'campanha.reputacao.ficha': 'Ficha no governo', 'campanha.patrulhas': 'Patrulhas', aprovada: 'Aprovação', novaEgide: 'Nova Égide', salario: 'Salário', creditos: 'Créditos', gastoTotal: 'Gastos',
     recursos: 'Dinheiro inicial', recursosOpcao: 'Opção de dinheiro', inicialFixo: 'Dinheiro inicial (aprovado)', ptTreino: 'PT de treino (mestragem)', bonusPV: 'Bônus de PV',
     'bonus.pt': 'Bônus de PT', 'bonus.pp': 'Bônus de PP', 'bonus.det': 'Bônus de Determinação',
-    'medidores.pv': 'PV', 'medidores.energia': 'Energia', 'medidores.det': 'Determinação', 'medidores.fadiga': 'Fadiga', 'medidores.sussurro': 'Sussurro',
+    'medidores.pv': 'PV', 'medidores.energia': 'Energia', 'medidores.det': 'Determinação', 'medidores.fadiga': 'Fadiga', 'medidores.sussurro': 'Sussurro', 'medidores.supremaUsada': 'Suprema usada nesta cena',
     'vidaCivil.emprego': 'Emprego', 'vidaCivil.mora': 'Bairro', 'vidaCivil.moradia': 'Moradia', 'vidaCivil.identidadeSecreta': 'Identidade secreta', 'vidaCivil.quemSabe': 'Quem sabe'
   };
 
@@ -33,6 +34,8 @@
     return caminho;
   }
   function valorCampo(caminho, v) {
+    if (caminho === 'tecnicaOk') return v ? 'sim' : 'não';
+    if (caminho === 'tecnica.acerto') return v === 'vantagem' ? 'Vantagem' : '+2';
     if (caminho === 'origem') return (byKey(LD.ORIGENS, v) || {}).nome || mostrar(v);
     if (caminho === 'arquetipo') return (byKey(LD.ARQUETIPOS, v) || {}).nome || mostrar(v);
     if (caminho === 'ascensao') return LD.DEGRAUS_CLASSE ? String(LD.DEGRAUS_CLASSE[Math.max(0, Math.min(9, +v || 0))]).replace('.', ',') : mostrar(v);

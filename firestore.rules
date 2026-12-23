@@ -191,7 +191,7 @@ service cloud.firestore {
     // Campos que só a mestragem muda: nível, bônus, treino, Ascensão e a aprovação.
     function camposDaMestragemIguais(d, r) {
       let k = d.diff(r).affectedKeys();
-      return !k.hasAny(['nivel', 'bonus', 'ptTreino', 'ascensao', 'bonusPV', 'aprovada', 'salario', 'boosts', 'inicialFixo'])
+      return !k.hasAny(['nivel', 'bonus', 'ptTreino', 'ascensao', 'bonusPV', 'aprovada', 'salario', 'boosts', 'inicialFixo', 'tecnicaOk'])
         && (!k.hasAny(['nsfw']) || d.get('nsfw', {}).get('bonusPS', 0) == r.get('nsfw', {}).get('bonusPS', 0))
         && (!k.hasAny(['campanha']) || campanhaOk(d, r))
         && (!k.hasAny(['novaEgide']) || d.get('novaEgide', false) == false);
@@ -228,7 +228,7 @@ service cloud.firestore {
     // Ficha nova de jogador: nível 1, sem bônus, sem aprovação.
     function fichaNovaLimpa(d) {
       return d.get('nivel', 1) == 1
-        && d.get('aprovada', false) == false
+        && d.get('aprovada', false) == false && d.get('tecnicaOk', '') == ''
         && d.get('ptTreino', 0) == 0
         && d.get('ascensao', 0) == 0
         && d.get('bonusPV', 0) == 0
