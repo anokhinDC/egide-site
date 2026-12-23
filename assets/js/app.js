@@ -8,6 +8,7 @@
     { rota: 'loja', nome: 'Loja', rn: 'III', ativo: ['loja', 'arsenal'] },
     { rota: 'referencia', nome: 'Referência', rn: 'IV' },
     { rota: 'observatorio', nome: 'Observatório', rn: 'VII' },
+    { rota: 'tecnicas', nome: 'Técnicas', mestre: true },
     { sep: true },
     { rota: 'oficina', nome: 'Oficina', rn: 'V' },
     { rota: 'codice', nome: 'Códice', rn: 'VI' }
@@ -34,15 +35,20 @@
         <span><span class="title">ÉGIDE</span><br><span class="sub">Registro de Heróis</span></span>
       </a>
       <button class="icon-btn menu-btn" data-menu aria-label="Menu">≡</button>
-      <ul class="menu">${MENU.map((m) => m.sep ? '<li class="sep"></li>' : `
-        <li><a href="#/${m.rota}" class="${(m.ativo || [m.rota]).includes(r.nome) ? 'on' : ''}">${m.nome}</a></li>`).join('')}
+      <ul class="menu">${MENU.filter((m) => !m.mestre || (LD.store.isMaster() && (s.local || s.user))).map((m) => m.sep ? '<li class="sep"></li>' : `
+        <li><a href="#/${m.rota}" class="${(m.ativo || [m.rota]).includes(r.nome) ? 'on' : ''}">${m.nome}${m.mestre && LD.views.tecnicas.pendentes() ? ` <span class="badge">${LD.views.tecnicas.pendentes()}</span>` : ''}</a></li>`).join('')}
       </ul>
       <div class="nav-foot">
+        <button class="tema-btn" data-tema-btn></button>
         ${s.local ? '<span class="caps">Modo local</span>' : user
           ? `<span>${LD.store.isMaster() ? '★ ' : ''}${esc(user)}</span><button class="btn plain" data-sair>Sair</button>`
           : '<a href="#/fichas" class="btn">Entrar</a>'}
       </div>`;
     nav.querySelector('[data-menu]').addEventListener('click', () => document.querySelector('[data-topnav]').classList.toggle('open'));
+    const bt = nav.querySelector('[data-tema-btn]');
+    const pintar = () => { const esc2 = window.LD_TEMA.atual() === 'escuro'; bt.textContent = esc2 ? '☀' : '☾'; bt.title = bt.ariaLabel = esc2 ? 'Usar o modo claro' : 'Usar o modo escuro'; };
+    pintar();
+    bt.addEventListener('click', () => { window.LD_TEMA.trocar(); pintar(); });
     const sair = nav.querySelector('[data-sair]');
     if (sair) sair.addEventListener('click', () => LD.store.logout());
   }
