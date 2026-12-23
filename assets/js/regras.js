@@ -265,11 +265,11 @@
     P('atributo', 'Atributo Sobre-humano', 'Corpo', 1, [], 'Um Atributo além do humano. +1 nele a cada 2 Graus (até 5), e ele passa a trabalhar na escala da sua Classe.', { alvoAtributo: true }),
     P('invulnerabilidade', 'Invulnerabilidade', 'Corpo', 2, ['VIG'], 'Pele dura como aço. Proteção = Grau × 5 (até Classe × 5), sempre ligada.', { tipo: 'protecao', protecao: (g, c) => Math.min(g * 5, x5(c)) }),
     P('armadura', 'Armadura', 'Corpo', 2, ['INT'], 'Um traje tecnológico. Proteção = Grau × 4 (até Classe × 5). Pode ser roubado ou quebrado (Removível).', { tipo: 'protecao', protecao: (g, c) => Math.min(g * 4, x5(c)), falhaPadrao: 'removivel' }),
-    P('regeneracao', 'Regeneração', 'Corpo', 2, ['VIG'], 'O corpo se cura sozinho. No começo de cada turno, recupera Grau × 2 PV. Grau 4+: Cicatrizes somem em uma semana.'),
+    P('regeneracao', 'Regeneração', 'Corpo', 2, ['VIG'], 'O corpo se cura sozinho. No começo de cada turno, recupera Grau × 2 PV, até Grau × 5 PV por combate (fora de combate, sem limite). Grau 4+: Cicatrizes somem em uma semana.'),
     P('elasticidade', 'Elasticidade', 'Corpo', 2, ['AGI'], 'Estica e torce o corpo. Alcança Grau × 2 m corpo a corpo e soma +Grau para Agarrar e escapar.'),
     P('crescer', 'Crescer / Encolher', 'Corpo', 2, ['FOR', 'AGI'], 'Muda de tamanho. Crescer: +Grau na FOR (até 5) e −Grau/2 na Defesa. Encolher: +Grau na Defesa e em Furtividade.'),
     P('adaptacao', 'Adaptação', 'Corpo', 1, ['VIG'], 'O corpo aguenta o que mataria alguém. Cada Grau escolhe um ambiente que não faz mal: frio, calor, fundo do mar, vácuo, veneno, fome ou sono.'),
-    P('armas_naturais', 'Armas Naturais', 'Corpo', 1, ['FOR'], 'Garras, presas ou espinhos. +1d6 de dano a cada 2 Graus (Grau 1: +1d6; 3: +2d6; 5: +3d6; 7: +4d6); um crítico causa Sangramento.'),
+    P('armas_naturais', 'Armas Naturais', 'Corpo', 1, ['FOR'], 'Garras, presas ou espinhos. +1d6 de dano a cada 3 Graus (Grau 1: +1d6; 4: +2d6; 7: +3d6); um crítico causa Sangramento.'),
     P('voo', 'Voo', 'Movimento', 2, ['AGI'], 'Voa. Grau 1: 10 m por rodada; cada Grau dobra a velocidade (Grau 4: um carro na estrada; Grau 6: um avião). +1 de Defesa contra quem não voa.'),
     P('velocidade', 'Supervelocidade', 'Movimento', 2, ['AGI'], 'Corre muito rápido. Deslocamento × Grau e +Grau na Iniciativa. Grau 3+: uma ação extra por turno, só para se mover, Resgatar ou Ajudar.', { iniciativa: (g) => g }),
     P('teleporte', 'Teleporte', 'Movimento', 2, ['VON'], 'Some e aparece em outro lugar que veja ou conheça. Alcance pelo Grau (Grau 1: 5 m; 3: 50 m; 5: 500 m). Grau 4+: leva outras pessoas.'),
@@ -1072,6 +1072,9 @@
     return { attr, bonus, dados: `${g}d6`, danoFixo, expr: `${g}d6+${danoFixo}`, cd: 10 + g, penetrante: (p.extras || []).includes('penetrante') };
   }
 
+  // Dano mínimo: todo golpe que acerta tira pelo menos um terço do dano rolado (arredondado para cima), mesmo contra Resistência alta.
+  function danoFinal(rolado, resistencia) { return Math.max(Math.ceil(Math.max(0, rolado) / 3), rolado - num(resistencia)); }
+
   // Quantos d6 tem um texto ("2d6" -> 2).
   const d6 = (t) => { const m = String(t || '').match(/(\d+)d6/); return m ? +m[1] : 0; };
 
@@ -1098,7 +1101,7 @@
     });
     // Golpe desarmado sempre aparece. Armas Naturais somam +1d6 por Grau.
     const gL = c.G('luta');
-    const nat = Math.ceil((f.poderes || []).filter((p) => p.base === 'armas_naturais').reduce((m, p) => Math.max(m, num(p.grau, 1)), 0) / 2);
+    const nat = Math.ceil((f.poderes || []).filter((p) => p.base === 'armas_naturais').reduce((m, p) => Math.max(m, num(p.grau, 1)), 0) / 3);
     const base = 1 + extra(gL) + c.dadosForca; const fixo = c.A.FOR + c.potGolpe;
     const natP = (f.poderes || []).filter((p) => p.base === 'armas_naturais').sort((a, b) => num(b.grau) - num(a.grau))[0];
     if (natP) out.unshift({ nome: natP.nome || 'Armas Naturais', sub: `Luta ${gL} · Grau ${num(natP.grau, 1)} · crítico causa Sangramento`, attr: 'FOR', bonus: c.A.FOR + gL, dados: `${base + nat}d6`, danoFixo: fixo, expr: `${base + nat}d6+${fixo}` });
@@ -1130,8 +1133,8 @@
   }
 
   // Técnica: a máxima do personagem, ligada a um poder dele (ou ao corpo). Custa 4 de Energia, dá +2 no acerto ou Vantagem,
-  // e o dano sai 50% maior. Na Classe 2,7 evolui para Suprema: 5 de Energia e Grau + 2, uma por cena.
-  const TECNICA = { custo: 4, custoSuprema: 5, acerto: 2, mult: 1.5, degrauSuprema: 6 };
+  // e +3d6 no dano. Na Classe 2,7 evolui para Suprema: 5 de Energia e Grau + 2, uma por cena.
+  const TECNICA = { custo: 4, custoSuprema: 5, acerto: 2, dados: 3, degrauSuprema: 6 };
   // O texto aprovado fica guardado: se o jogador mudar a Técnica, ela volta a esperar a mestragem.
   function assinaturaTecnica(t) { t = t || {}; return JSON.stringify([t.nome || '', t.poder || '', t.efeito || '', t.limite || '', t.acerto || 'bonus', t.dano !== false, t.suprema || '']); }
   function golpeFisico(f, c) {
@@ -1150,7 +1153,7 @@
     const g = p ? Math.min(8, num(p.grau, 1) + (sup ? 2 : 0)) : 0;
     const vantagem = t.acerto === 'vantagem';
     const mais = vantagem ? 0 : TECNICA.acerto;
-    const out = { nome: t.nome, efeito: t.efeito || '', limite: t.limite || '', suprema: t.suprema || '', temSuprema, ehSuprema: sup, custo: sup ? TECNICA.custoSuprema : TECNICA.custo, vantagem, mult: TECNICA.mult,
+    const out = { nome: t.nome, efeito: t.efeito || '', limite: t.limite || '', suprema: t.suprema || '', temSuprema, ehSuprema: sup, custo: sup ? TECNICA.custoSuprema : TECNICA.custo, vantagem,
       ligada: p ? p.nome || b.nome || 'Poder' : t.poder ? '' : 'Combate físico', semPoder: !!(t.poder && !p), aprovada: !!f.tecnicaOk && f.tecnicaOk === assinaturaTecnica(t) };
     if (out.semPoder) return out;
     if (t.dano !== false) {
@@ -1158,7 +1161,7 @@
       const corpo = !p || (b.tipo !== 'ataque' && ['Corpo', 'Movimento'].includes(b.grupo));
       const a = corpo ? golpeFisico(f, c) : ataquePoder(f, Object.assign({}, p, { grau: g }), c);
       out.bonus = a.bonus + mais;
-      out.expr = corpo && sup ? `${d6(a.dados) + 2}d6+${a.danoFixo}` : a.expr;
+      out.expr = `${d6(a.dados) + TECNICA.dados + (corpo && sup ? 2 : 0)}d6+${a.danoFixo}`;
       out.com = corpo ? a.nome : out.ligada;
     } else if (p) { out.cd = 10 + g + mais; }
     return out;
@@ -1272,5 +1275,5 @@
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.REP_LADO = REP_LADO; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
-  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, recursos, hasTraco, combinarProtecoes };
+  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
 })();

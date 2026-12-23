@@ -549,12 +549,11 @@
   /* ---------- Técnica: a máxima do personagem ---------- */
   function tecnicaPendente(f) { return !!((f.tecnica || {}).nome && f.tecnicaOk !== R.assinaturaTecnica(f.tecnica)); }
   function linhaTecnica(x, forma) {
-    const T = R.TECNICA;
     return `<div class="atk">
-      <div class="atk-n">${forma === 'suprema' ? 'Forma Suprema' : 'Técnica'}<div class="muted tiny">${x.expr ? `${esc(x.com)} · dano 50% maior` : 'sem dano'}${forma === 'suprema' ? ' · Grau + 2 · uma por cena' : ''}</div></div>
+      <div class="atk-n">${forma === 'suprema' ? 'Forma Suprema' : 'Técnica'}<div class="muted tiny">${x.expr ? `${esc(x.com)} · +${R.TECNICA.dados}d6 no dano` : 'sem dano'}${forma === 'suprema' ? ' · Grau + 2 · uma por cena' : ''}</div></div>
       <button class="btn-primary small-btn" data-tec-usar="${forma}">Usar (−${x.custo} Energia)</button>
       ${x.expr ? `<button class="roll" data-tec-ac="${forma}">Acerto ${sinal(x.bonus)}${x.vantagem ? ' com Vantagem' : ''}</button>
-        <button class="roll dmg ${st.critico === `${x.fichaId}:tec` ? 'armed' : ''}" data-tec-dano="${forma}">${st.critico === `${x.fichaId}:tec` ? 'Crítico!' : `Dano (${esc(x.expr)}) × ${String(T.mult).replace('.', ',')}`}</button>` : ''}
+        <button class="roll dmg ${st.critico === `${x.fichaId}:tec` ? 'armed' : ''}" data-tec-dano="${forma}">${st.critico === `${x.fichaId}:tec` ? 'Crítico!' : `Dano ${esc(x.expr)}`}</button>` : ''}
       ${x.cd ? `<span class="tag" title="Se o alvo puder resistir, ele testa contra esta CD.">CD ${x.cd}${x.vantagem ? ' · alvo com Desvantagem' : ''}</span>` : ''}
     </div>`;
   }
@@ -595,8 +594,7 @@
     }));
     el.querySelectorAll('[data-tec-dano]').forEach((b) => b.addEventListener('click', () => {
       const x = pega(b.dataset.tecDano); const crit = st.critico === `${f.id}:tec`;
-      const r = R.rolarExpr(x.expr, crit); if (!r) return;
-      LD.ui.registrarRolagem({ titulo: `Dano · ${x.nome}${crit ? ' · crítico' : ''}`, total: Math.floor(r.total * x.mult), detalhe: `(${x.expr} [${r.dados.join(', ')}]${crit ? ' + dados no máximo' : ''} = ${r.total}) × ${String(x.mult).replace('.', ',')}` });
+      LD.ui.rolarDano(`Técnica · ${x.nome}`, x.expr, crit);
       if (crit) { st.critico = null; renderJogar(el, f, c, true); }
     }));
   }
@@ -606,7 +604,7 @@
     const { field, input, textarea, select, checkbox } = LD.ui;
     LD.ui.openDrawer({
       eyebrow: titulo(f), title: t.nome ? 'Editar Técnica' : 'Criar Técnica',
-      body: `<div class="caption">Uma por personagem. Ela muda <b>o que</b> o poder consegue fazer, por um momento. 4 de Energia, dano 50% maior. A mestragem aprova; se você mudar o texto, ela aprova de novo.</div>
+      body: `<div class="caption">Uma por personagem. Ela muda <b>o que</b> o poder consegue fazer, por um momento. 4 de Energia, +3d6 no dano. A mestragem aprova; se você mudar o texto, ela aprova de novo.</div>
         ${field('Nome', input('nome', t.nome, 'maxlength="60"'))}
         ${field('Ligada a', select('poder', opcoes, t.poder || ''))}
         ${field('O que ela faz', textarea('efeito', t.efeito, 'rows="4" maxlength="600"'), 'O que ninguém mais consegue fazer com esse mesmo poder?')}

@@ -47,8 +47,8 @@
       'Proteção 20: aguenta explosivos.', 'Proteção 25: aguenta artilharia.', 'Proteção 30: aguenta um míssil.',
       'Proteção 35: aguenta a queda de um prédio.', 'Proteção 40: quase nada da Terra o arranha.']),
     P('regeneracao', 'Regeneração', 'regeneracao', 'VIG', 'Corpo', 'Feridas fecham sozinhas.', [
-      'Recupera 2 PV por turno.', 'Recupera 4 PV por turno.', 'Recupera 6 PV por turno; ossos se fixam em uma hora.', 'Recupera 8 PV por turno; Cicatrizes somem em uma semana.',
-      'Recupera 10 PV por turno; imune a doenças.', 'Recupera 12 PV por turno; membros crescem de novo.', 'Recupera 14 PV por turno; quase impossível de matar.', 'Recupera 16 PV por turno; volta até de cinzas.']),
+      'Recupera 2 PV por turno (até 5 por combate).', 'Recupera 4 PV por turno (até 10 por combate).', 'Recupera 6 PV por turno (até 15 por combate); ossos se fixam em uma hora.', 'Recupera 8 PV por turno (até 20 por combate); Cicatrizes somem em uma semana.',
+      'Recupera 10 PV por turno (até 25 por combate); imune a doenças.', 'Recupera 12 PV por turno (até 30 por combate); membros crescem de novo.', 'Recupera 14 PV por turno (até 35 por combate); quase impossível de matar.', 'Recupera 16 PV por turno (até 40 por combate); volta até de cinzas.']),
     P('elasticidade', 'Elasticidade', 'elasticidade', 'AGI', 'Corpo', 'Estica, torce e molda o corpo.', [
       'Alcance de 2 m.', 'Alcance de 4 m; passa por grades.', 'Alcance de 6 m; vira uma rede ou um paraquedas.', 'Alcance de 8 m; amortece balas.',
       'Alcance de 10 m; envolve um carro.', 'Alcance de 12 m; vira uma ponte.', 'Alcance de 14 m.', 'Alcance de 16 m; molda-se em qualquer forma.']),
@@ -56,7 +56,7 @@
       'Cresce até 3 m (ou encolhe a 50 cm).', 'Cresce até 5 m (ou encolhe a 15 cm).', 'Cresce até 8 m (ou encolhe a 3 cm).', 'Cresce até 15 m (ou encolhe ao tamanho de uma formiga).',
       'Cresce até 30 m.', 'Cresce até 60 m (ou encolhe a um grão de areia).', 'Cresce até 120 m.', 'Do tamanho de um arranha-céu, ou microscópico.']),
     P('garras', 'Garras e Presas', 'armas_naturais', 'FOR', 'Corpo', 'Garras, espinhos ou presas que cortam aço.', [
-      '+1d6 nos golpes.', '+1d6; corta couro e corda.', '+2d6; corta madeira e portas.', '+2d6; corta aço.', '+3d6; corta blindagem.', '+3d6.', '+4d6.', '+4d6; corta quase tudo.']),
+      '+1d6 nos golpes.', '+1d6; corta couro e corda.', '+1d6; corta madeira e portas.', '+2d6; corta aço.', '+2d6; corta blindagem.', '+2d6; corta concreto armado.', '+3d6.', '+3d6; corta quase tudo.']),
     P('adaptacao', 'Adaptação', 'adaptacao', 'VIG', 'Corpo', 'Sobrevive onde ninguém sobrevive.', [
       'Ignora um ambiente (frio, calor, fome…).', 'Ignora dois.', 'Ignora três, incluindo respirar debaixo da água.', 'Ignora quatro, incluindo veneno.',
       'Ignora cinco, incluindo radiação.', 'Ignora seis, incluindo pressão do fundo do mar.', 'Ignora sete, incluindo o vácuo.', 'Ignora todos.']),

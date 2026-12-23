@@ -20,6 +20,7 @@
       <pre class="code">RODADA   Iniciativa 1d20 + AGI · 1 Ação + 1 Movimento + 1 Ação Rápida · 1 Reação por rodada
 ATACAR   1d20 + atributo + Perícia (Luta, Lâminas, Pontaria ou Domínio do Poder)  ≥  Defesa
 DANO     dados + atributo + Potência − Resistência do alvo   (Brecha: Resistência = só o VIG)
+         mínimo: todo golpe que acerta tira pelo menos 1/3 do dano rolado
 CRÍTICO  20 natural: dados no máximo + rola os dados de novo (+1 Energia)
 REAÇÕES  Esquivar 1d20 + AGI + Esquiva ≥ ataque → errou
          Bloquear 1d20 + FOR + Guarda ≥ ataque → metade (escudo: nada)
@@ -48,7 +49,7 @@ REAÇÕES  Esquivar 1d20 + AGI + Esquiva ≥ ataque → errou
       <p>Ganha-se: 2 no início de cada combate; +1 num crítico, numa Quebra, num Resgate; +2 ao trazer a Fraqueza; tudo num descanso de verdade.</p>`],
     ['tecnica', 'Técnica e Suprema', () => `
       <p><b>A máxima do personagem.</b> Cada personagem tem uma Técnica, ligada a um poder dele. Ela distorce o poder para fazer algo que ele normalmente não faz, e ninguém consegue copiar. Quem luta com o corpo tem uma técnica de combate.</p>
-      ${tabela(['Regra', 'Valor'], [['Custo', '4 de Energia por uso, sempre (nem Cansativo escapa)'], ['Acerto', '+2 ou Vantagem, escolhido ao criar'], ['Dano', '50% maior que o normal. Vale para o total, antes da Resistência'], ['Sem dano (controle, ilusão…)', 'CD +2, ou o alvo resiste com Desvantagem'], ['Intensificar junto', 'Pode: os +2d6 somam por fora, sem os 50%'], ['Limite', 'Toda Técnica tem um limite próprio'], ['Aprovação', 'A mestragem aprova. Se o texto mudar, aprova de novo']])}
+      ${tabela(['Regra', 'Valor'], [['Custo', '4 de Energia por uso, sempre (nem Cansativo escapa)'], ['Acerto', '+2 ou Vantagem, escolhido ao criar'], ['Dano', '+3d6, igual para todo mundo'], ['Sem dano (controle, ilusão…)', 'CD +2, ou o alvo resiste com Desvantagem'], ['Intensificar junto', 'Pode: soma mais +2d6 por Energia'], ['Limite', 'Toda Técnica tem um limite próprio'], ['Aprovação', 'A mestragem aprova. Se o texto mudar, aprova de novo']])}
       <p><b>Suprema:</b> na Classe 2,7 a Técnica evolui. A forma Suprema custa 5 de Energia, usa o poder com Grau + 2 (máximo 8) e só sai uma vez por cena.</p>`],
     ['medidores', 'Fadiga, Sussurro e descanso', () => `
       ${tabela(['Fadiga', 'Efeito'], LD.FADIGA.map((x, i) => [String(i), esc(x)]))}

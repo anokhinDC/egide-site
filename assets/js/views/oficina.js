@@ -84,7 +84,7 @@
       const r = LD.ui.rolarDano('Dano', st.dano, crit);
       if (!r) return null;
       const res = st.brecha ? st.vig : st.vig + st.protecao;
-      const liquido = aplicarTipo(Math.max(0, r.total - res), st.tipo);
+      const liquido = aplicarTipo(R.danoFinal(r.total, res), st.tipo);
       return { r, res, liquido };
     };
     const mostrar = (html) => { st.resultado = html; main.querySelector('[data-res]').innerHTML = html; };

@@ -14,8 +14,7 @@
   function pendentes() { return LD.store.list('personagens').filter((x) => (x.tecnica || {}).nome && x.tecnicaOk !== R.assinaturaTecnica(x.tecnica)).length; }
 
   function numeros(x) {
-    const mult = String(x.mult).replace('.', ',');
-    return [`${x.custo} de Energia`, x.expr ? `Acerto ${sinal(x.bonus)}${x.vantagem ? ' com Vantagem' : ''}` : '', x.expr ? `Dano (${x.expr}) × ${mult}` : 'Sem dano', x.cd ? `CD ${x.cd}${x.vantagem ? ', alvo com Desvantagem' : ''}` : ''].filter(Boolean);
+    return [`${x.custo} de Energia`, x.expr ? `Acerto ${sinal(x.bonus)}${x.vantagem ? ' com Vantagem' : ''}` : '', x.expr ? `Dano ${x.expr}` : 'Sem dano', x.cd ? `CD ${x.cd}${x.vantagem ? ', alvo com Desvantagem' : ''}` : ''].filter(Boolean);
   }
   function cartao({ f, x }, falta) {
     const poder = f.poderes.find((p) => p.id === f.tecnica.poder);
