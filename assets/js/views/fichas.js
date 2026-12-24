@@ -40,7 +40,7 @@
       nome: '', codinome: '', conceito: '', simbolo: '', retrato: '', alinhamento: 'heroi', nivel: 1,
       origem: '', origem2: '', origemBonus: [], aumentos: [], atributos: {}, potencial: { resultado: '', rolagens: 1 }, feNoDestino: true,
       arquetipo: '', arquetipoProprio: { nome: '', habilidade: '' }, estiloPoder: '', assinatura2: '', tradicao: '',
-      poderes: [], tecnica: { nome: '', poder: '', efeito: '', limite: '', acerto: 'bonus', dano: true, suprema: '' }, tecnicaOk: '', grimorio: [], pericias: {}, estilos: {}, qualidades: [], defeitos: [], fraquezas: [],
+      poderes: [], tecnica: { nome: '', poder: '', efeito: '', limite: '', acerto: 'bonus', dano: true, suprema: '' }, grimorio: [], pericias: {}, estilos: {}, qualidades: [], defeitos: [], fraquezas: [],
       recursos: 1, recursosOpcao: '', creditos: 0, gastoTotal: 0, salario: 0, semanaSalario: '', extrato: [], inicialFixo: null, vidaCivil: { emprego: '', mora: '', identidadeSecreta: true, quemSabe: '' },
       perda: '', historia: '', aparencia: '', notas: '', inventario: [], kits: null, novaEgide: false,
       medidores: null, compras: [], campanha: { reputacao: 0, patrulhas: 0, vinculos: [], contatos: [], pistas: [], consequencias: [], missoes: [] }, bonus: { pt: 0, pp: 0, det: 0 }, ptTreino: 0, ascensao: 0, bonusPV: 0, aprovada: false

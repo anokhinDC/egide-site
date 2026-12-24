@@ -135,11 +135,16 @@
   const simples = (v) => v && typeof v === 'object' && !Array.isArray(v);
   // Lista [caminho, valor] de tudo o que mudou de "antes" para "depois" (objetos descem até 4 níveis;
   // listas e valores simples vão inteiros). Campo que sumiu vai como apagar.
+  // Campo da mestragem que ainda não existe na ficha: o site não o cria pela mão do jogador (as regras do
+  // Firestore recusariam a gravação inteira). Foi o que o tecnicaOk vazio fez com as fichas antigas em 23/12.
+  // Campo novo só da mestragem: pôr aqui e em camposDaMestragemIguais (firestore.rules).
+  const SO_MESTRAGEM = ['nivel', 'bonus', 'ptTreino', 'ascensao', 'bonusPV', 'aprovada', 'salario', 'boosts', 'inicialFixo', 'tecnicaOk', 'treino'];
   function diferencas(depois, antes, caminho, out, nivel) {
     const chaves = new Set(Object.keys(depois || {}).concat(Object.keys(antes || {})));
     chaves.forEach((k) => {
       const a = (depois || {})[k]; const b = (antes || {})[k];
       if (JSON.stringify(a) === JSON.stringify(b)) return;
+      if (!caminho.length && b === undefined && SO_MESTRAGEM.includes(k) && !isMaster()) return;
       const c = caminho.concat(k);
       if (simples(a) && simples(b) && nivel < 4) { diferencas(a, b, c, out, nivel + 1); return; }
       out.push([c, a === undefined ? firebase.firestore.FieldValue.delete() : a]);
