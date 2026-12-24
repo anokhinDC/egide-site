@@ -504,6 +504,41 @@ service cloud.firestore {
       allow delete: if mestre();
     }
 
+    // Inscrição para narrador: o ID do documento é o UID de quem enviou, então é uma por conta.
+    // Só a mestragem lista. Quem se inscreveu lê só a própria, não muda e não apaga.
+    // Só entra com as inscrições abertas (egide_config/narradores), no formato exato e com a hora do servidor.
+    function inscricoesAbertas() {
+      let c = /databases/$(database)/documents/egide_config/narradores;
+      return exists(c) && get(c).data.get('aberto', false) == true;
+    }
+    function respostaOk(r, k) { return r[k] is string && r[k].size() >= 30 && r[k].size() <= 3000; }
+    function inscricaoOk(uid, d) {
+      let r = d.respostas;
+      let chaves = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10'];
+      return d.keys().hasOnly(['ownerId', 'conta', 'discord', 'respostas', 'termo', 'enviadoEm'])
+        && d.keys().hasAll(['ownerId', 'conta', 'discord', 'respostas', 'termo', 'enviadoEm'])
+        && d.ownerId == uid && d.conta == request.auth.token.email.split('@')[0]
+        && d.discord is string && d.discord.size() >= 2 && d.discord.size() <= 60
+        && d.termo == true && d.enviadoEm == request.time
+        && r is map && r.keys().hasOnly(chaves) && r.keys().hasAll(chaves)
+        && respostaOk(r, 'r1') && respostaOk(r, 'r2') && respostaOk(r, 'r3') && respostaOk(r, 'r4') && respostaOk(r, 'r5')
+        && respostaOk(r, 'r6') && respostaOk(r, 'r7') && respostaOk(r, 'r8') && respostaOk(r, 'r9') && respostaOk(r, 'r10');
+    }
+    match /egide_inscricoes/{uid} {
+      allow get: if mestre() || (logado() && request.auth.uid == uid);
+      allow list: if mestre();
+      allow create: if logado() && request.auth.uid == uid && inscricoesAbertas() && inscricaoOk(uid, request.resource.data);
+      allow update: if false;
+      allow delete: if mestre();
+    }
+    // Situação e anotação da mestragem ficam separadas: quem se inscreveu não enxerga.
+    match /egide_inscricoes_notas/{uid} {
+      allow read, delete: if mestre();
+      allow create, update: if mestre() && request.resource.data.keys().hasOnly(['status', 'nota'])
+        && request.resource.data.status in ['nova', 'analise', 'escolhida', 'reserva', 'recusada']
+        && texto(request.resource.data, 'nota', 2000);
+    }
+
     // Todo o resto fica negado: nenhuma coleção nova nasce aberta.
     match /{document=**} {
       allow read, write: if false;

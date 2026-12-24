@@ -758,3 +758,13 @@ select { font-family: var(--ui); }
 @media (max-width: 1420px) { .menu a { padding: 0 11px; font-size: 21px; } .topnav-in { padding: 0 12px; } .brand { padding-right: 12px; margin-right: 0; } .nav-foot { padding-left: 8px; gap: 8px; } }
 @media (min-width: 861px) and (max-width: 1240px) { .brand .title { font-size: 30px; } .brand .sub { display: none; } .menu a { padding: 0 7px; font-size: 18.5px; letter-spacing: 0.03em; } }
 @media (min-width: 861px) and (max-width: 940px) { .nav-foot > span { display: none; } }
+
+/* ---------- Inscrição para narrador ---------- */
+.inscr { display: grid; gap: 18px; max-width: 860px; }
+.inscr-aviso { max-width: 860px; margin-bottom: 18px; } .inscr-aviso ul { margin: 8px 0 0; padding-left: 20px; }
+.inscr-p { display: grid; grid-template-columns: auto 1fr; gap: 12px; font-size: 16.5px; font-weight: 600; line-height: 1.45; }
+.inscr textarea { width: 100%; margin-top: 10px; background: var(--white); border: var(--bd-thin); color: var(--ink); font: 500 15.5px/1.5 var(--ui); padding: 10px 12px; resize: vertical; }
+.inscr textarea:focus { outline: 3px solid var(--blue-2); outline-offset: 1px; background: var(--foco-bg); }
+.inscr-n { text-align: right; }
+.inscr-r { display: grid; gap: 18px; padding: 10px 0; } .inscr-ol li { margin-bottom: 8px; }
+@media (min-width: 861px) and (max-width: 940px) { .menu a { padding: 0 5px; font-size: 17px; } }

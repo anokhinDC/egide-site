@@ -8,6 +8,7 @@
     { rota: 'loja', nome: 'Loja', rn: 'III', ativo: ['loja', 'arsenal'] },
     { rota: 'referencia', nome: 'Referência', rn: 'IV' },
     { rota: 'observatorio', nome: 'Observatório', rn: 'VII' },
+    { rota: 'narrador', nome: 'Narrador' },
     { rota: 'tecnicas', nome: 'Técnicas', mestre: true },
     { sep: true },
     { rota: 'oficina', nome: 'Oficina', rn: 'V' },
