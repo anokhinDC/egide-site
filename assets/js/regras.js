@@ -641,7 +641,8 @@
     const doc = (i.itemId && LD.store && LD.store.get('itens', i.itemId)) || {};
     const cat = LD.PESOS || {};
     const seed = (i.itemId && LD.seed && LD.byKey && LD.seed.itens.find((x) => x.id === i.itemId)) || {};
-    const peso = [i.peso, doc.peso, cat[i.itemId]].find(temPeso);
+    const velho = (LD.PESOS_ANTIGOS || {})[i.itemId];
+    const peso = [i.peso, doc.peso].filter((v) => velho === undefined || Number(v) !== velho).concat(cat[i.itemId]).find(temPeso);
     // "por": quantas cargas tem uma compra. Só vale para o que se gasta (munição, granadas, bandagens).
     const gasta = i.itemId && i.cat !== 'especial' && !(LD.PESO_FIXO || []).includes(i.itemId);
     const por = gasta ? num(i.pesoCargas) || num(doc.cargas) || num(seed.cargas) : 0;

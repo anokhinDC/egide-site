@@ -158,6 +158,20 @@
    * Peso da compra inteira (a caixa, as seis facas, o maço). O que se gasta fica mais leve a cada carga usada.
    * Item sem peso aqui usa o da categoria. Veículos e serviços não vão na mochila. */
   const PESOS = {
+    faca: 0.3, espada: 1.2, martelo: 3, arco: 1, pistola: 0.9, escopeta: 3, fuzil: 3.5, explosivos: 1.5, choque: 0.6, bumerangue: 0.3,
+    roupa: 1.5, colete: 2.5, traje: 5, escudo_p: 2, escudo_g: 4.5,
+    gancho: 1.2, fumaca: 0.3, luz: 0.3, gude: 0.3, comunicador: 0.05, visor: 0.4, rastreador: 0.02, escuta: 0.02, arrombamento: 0.2, interferidor: 0.4, algemas: 0.4, paraquedas: 3.5,
+    canivete: 0.1, taco: 0.9, corrente: 1, katana: 1.1, bastao_choque: 0.5, machadinha: 0.5, facas_arremesso: 0.6, granada_frag: 0.4, molotov: 0.6, revolver: 0.9,
+    smg: 2.5, rifle_precisao: 5.5, besta_pesada: 3, taser: 0.2, municao: 0.6, municao_nl: 0.6, arpao: 2,
+    capacete: 1, jaqueta_kevlar: 2, colete_pesado: 6, armadura_sucata: 10, traje_termico: 1.5, mascara_gas: 0.5, escudo_balistico: 6,
+    lanterna: 0.2, binoculo: 0.5, corda: 2, caixa_ferramentas: 4, kit_disfarce: 0.8, notebook: 1.3, drone: 0.8, detector: 0.5, clonador: 0.1, spray_pimenta: 0.05, granada_cola: 0.4, pulso_em: 1.5, adrenalina: 0.02, fita_reparo: 0.1,
+    bandagens: 0.1, sutura: 0.2, antidoto: 0.05,
+    vinho: 0.8, champanhe: 0.9, whisky: 0.7, cigarros: 0.02, charutos: 0.2, fichas_cassino: 0.1, clube_privado: 0, motel: 0, suite: 0, preservativos: 0.02, lubrificante: 0.05, oleo_massagem: 0.1, velas: 0.2,
+    lingerie: 0.05, fantasia: 0.3, venda: 0.02, algemas_pelucia: 0.1, chicote: 0.15, vibrador: 0.1, kit_casal: 0.3, ensaio: 0,
+    bronze: 1.2, pedra_vidro: 0.1, fragmento: 0.1, manto: 0.5, escudo_talia: 3, selo: 0.1, luva: 0.2
+  };
+  // Pesos de 26/12, antes da revisão. Compras feitas naquele dia guardaram estes números: a ficha os ignora e usa a tabela nova.
+  const PESOS_ANTIGOS = {
     faca: 0.4, espada: 1.5, martelo: 4, arco: 1.5, pistola: 1, escopeta: 3.5, fuzil: 4, explosivos: 2, choque: 1, bumerangue: 0.4,
     roupa: 2, colete: 3, traje: 7, escudo_p: 2.5, escudo_g: 6,
     gancho: 2, fumaca: 0.5, luz: 0.4, gude: 0.5, comunicador: 0.1, visor: 0.6, rastreador: 0.05, escuta: 0.05, arrombamento: 0.4, interferidor: 0.8, algemas: 0.8, paraquedas: 5,
@@ -171,8 +185,9 @@
     bronze: 1.5, pedra_vidro: 0.2, fragmento: 0.2, manto: 1, escudo_talia: 5, selo: 0.3, luva: 0.5
   };
   LD.PESOS = Object.fromEntries(Object.entries(PESOS).map(([k, v]) => ['it_' + k, v]));
-  LD.PESO_CATEGORIA = { arma: 1.5, protecao: 3, kit: 0.4, municao: 1.5, gadget: 0.5, especial: 0.5, adulto: 0.3, veiculo: 0, servico: 0 };
-  LD.PESO_KIT = { cura: 0.5, energia: 0.3, reerguer: 0.5, contencao: 1.5 };
+  LD.PESOS_ANTIGOS = Object.fromEntries(Object.entries(PESOS_ANTIGOS).map(([k, v]) => ['it_' + k, v]));
+  LD.PESO_CATEGORIA = { arma: 1, protecao: 2, kit: 0.2, municao: 0.6, gadget: 0.3, especial: 0.2, adulto: 0.1, veiculo: 0, servico: 0 };
+  LD.PESO_KIT = { cura: 0.3, energia: 0.1, reerguer: 0.3, contencao: 0.8 };
   // Aparelhos: gastar a carga não deixa mais leve.
   LD.PESO_FIXO = ['it_taser', 'it_clonador', 'it_interferidor'];
   itens.forEach((i) => { if (LD.PESOS[i.id] != null) i.peso = LD.PESOS[i.id]; });

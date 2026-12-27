@@ -34,7 +34,8 @@
   // Peso guardado junto com o item: da Loja ou do catálogo. Sem nenhum dos dois, a ficha estima pela categoria.
   function pesoDe(item) {
     const b = R.pesoBase({ itemId: item.id, cat: item.cat, peso: item.peso });
-    return b.estimado ? {} : { peso: b.peso, pesoCargas: b.por };
+    // Peso igual ao do catálogo não é copiado: se a tabela mudar, a ficha acompanha.
+    return b.estimado || b.peso === (LD.PESOS || {})[item.id] ? {} : { peso: b.peso, pesoCargas: b.por };
   }
 
   function entradaDe(item, origem) {
