@@ -52,7 +52,7 @@
   // Campos de dentro de um item (poder, item do inventário, vínculo...).
   const SUBNOMES = { grau: 'Grau', base: 'Base', modo: 'Modo', attr: 'Atributo', alvo: 'Alvo', descritor: 'Descrição', notas: 'Notas', extras: 'Extras', falhas: 'Falhas',
     variacoes: 'Variações', nome: 'Nome', qtd: 'Quantidade', quantidade: 'Quantidade', equipado: 'Equipado', municao: 'Munição', pente: 'Pente', nivel: 'Nível', texto: 'Texto',
-    titulo: 'Título', area: 'Área', data: 'Data', preco: 'Preço', dano: 'Dano', protecao: 'Proteção', defesa: 'Defesa', propriedades: 'Propriedades', pronto: 'Modelo' };
+    titulo: 'Título', area: 'Área', data: 'Data', preco: 'Preço', dano: 'Dano', protecao: 'Proteção', defesa: 'Defesa', propriedades: 'Propriedades', peso: 'Peso (kg)', guardado: 'Guardado em casa', cargas: 'Cargas', pronto: 'Modelo' };
   const curto = (v, n) => { const t = Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? rotuloItem('', x) : x)).join(', ') : (v && typeof v === 'object' ? JSON.stringify(v) : mostrar(v)); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   function difItem(a, b) {
     if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return [];

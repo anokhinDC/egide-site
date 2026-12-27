@@ -56,11 +56,11 @@
 
       ${mestre ? `
         <div class="subsect"><span>A mesa</span></div>
-        ${fichas.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Herói</th><th>Jogador</th><th>Origem</th><th>Potencial</th><th class="r">Classe</th><th class="r">PV</th><th class="r">Def</th><th class="r">Res</th><th class="r">Energia</th><th class="r">PT</th><th class="r">PP</th><th>Status</th></tr></thead><tbody>
+        ${fichas.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Herói</th><th>Jogador</th><th>Origem</th><th>Potencial</th><th class="r">Classe</th><th class="r">PV</th><th class="r">Def</th><th class="r">Res</th><th class="r">Energia</th><th class="r">Carga</th><th class="r">PT</th><th class="r">PP</th><th>Status</th></tr></thead><tbody>
           ${fichas.sort((a, b) => LD.fichas.titulo(a).localeCompare(LD.fichas.titulo(b))).map((f) => { const c = R.calc(f); const p = c.avisos.filter((x) => !x.leve).length; return `<tr>
             <td><a href="#/ficha/${esc(f.id)}">${esc(LD.fichas.titulo(f))}</a></td><td class="muted">${esc(f.ownerName || '')}</td>
             <td>${esc((LD.byKey(LD.ORIGENS, f.origem) || {}).nome || '—')}</td><td>${esc(c.pot.nome)}${f.potencial.resultado ? ` <span class="muted">(${esc(f.potencial.resultado)})</span>` : ''}</td>
-            <td class="r">${esc(c.rotuloClasse)}</td><td class="r">${f.medidores.pv}/${c.pvMax}</td><td class="r">${c.defesa}</td><td class="r">${c.resistencia}</td><td class="r">${f.medidores.energia}/${c.energiaMax}</td>
+            <td class="r">${esc(c.rotuloClasse)}</td><td class="r">${f.medidores.pv}/${c.pvMax}</td><td class="r">${c.defesa}</td><td class="r">${c.resistencia}</td><td class="r">${f.medidores.energia}/${c.energiaMax}</td><td class="r ${c.sobrecarregado ? 'bad' : ''}" title="${c.sobrecarregado ? 'Sobrecarregado' : ''}">${esc(R.kg(c.peso.total))}</td>
             <td class="r ${c.ptLivres < 0 ? 'bad' : ''}">${c.ptGastos}/${c.ptTotal}</td><td class="r ${c.ppLivres < 0 ? 'bad' : ''}">${c.ppGastos}/${c.ppTotal}</td>
             <td>${f.aprovada ? '<span class="tag ok">Aprovada</span>' : p ? `<span class="tag warn">${p} pendência${p > 1 ? 's' : ''}</span>` : `<button class="btn plain" data-aprovar="${esc(f.id)}">Aprovar</button>`}</td></tr>`; }).join('')}
           </tbody></table></div>

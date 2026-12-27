@@ -619,7 +619,40 @@
 
   // Itens do inventário que contam agora (equipados).
   function itensEquipados(f) {
-    return (f.inventario || []).filter((i) => i.equipado).map((i) => Object.assign({}, LD.store ? (LD.store.get('itens', i.itemId) || {}) : {}, i));
+    return (f.inventario || []).filter((i) => i.equipado && !i.guardado).map((i) => Object.assign({}, LD.store ? (LD.store.get('itens', i.itemId) || {}) : {}, i));
+  }
+
+  /* ---------- Carga ----------
+   * Limite de 25 kg para todo mundo. Conta tudo o que a pessoa leva, na mão, no corpo ou na mochila, e os Kits.
+   * Não contam: o que ficou guardado em casa, veículos e serviços. */
+  const SOBRECARGA = { agi: -2, texto: 'Deslocamento pela metade e −2 nos testes de AGI (Esquivar, Reflexos, Iniciativa e Perícias de AGI). Ataques não mudam.' };
+  const kg = (n) => (Math.round(num(n) * 100) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' kg';
+  const temPeso = (v) => v !== undefined && v !== null && v !== '' && isFinite(Number(v));
+  const naMochila = (i) => !['veiculo', 'servico'].includes(i.cat);
+  // De onde vem o peso: a própria entrada, a Loja, o catálogo ou a média da categoria (estimado).
+  function pesoBase(i) {
+    const doc = (i.itemId && LD.store && LD.store.get('itens', i.itemId)) || {};
+    const cat = LD.PESOS || {};
+    const seed = (i.itemId && LD.seed && LD.byKey && LD.seed.itens.find((x) => x.id === i.itemId)) || {};
+    const peso = [i.peso, doc.peso, cat[i.itemId]].find(temPeso);
+    // "por": quantas cargas tem uma compra. Só vale para o que se gasta (munição, granadas, bandagens).
+    const gasta = i.itemId && i.cat !== 'especial' && !(LD.PESO_FIXO || []).includes(i.itemId);
+    const por = gasta ? num(i.pesoCargas) || num(doc.cargas) || num(seed.cargas) : 0;
+    return { peso: Math.max(0, num(peso === undefined ? (LD.PESO_CATEGORIA || {})[i.cat] : peso)), por, estimado: peso === undefined };
+  }
+  function pesoItem(i) {
+    if (!naMochila(i)) return 0;
+    const b = pesoBase(i);
+    return b.por ? b.peso * num(i.cargas) / b.por : b.peso;
+  }
+  function cargaDe(f) {
+    const inv = (f.inventario || []).filter(naMochila);
+    const soma = (l) => l.reduce((s, i) => s + pesoItem(i), 0);
+    const usando = soma(inv.filter((i) => !i.guardado && i.equipado));
+    const mochila = soma(inv.filter((i) => !i.guardado && !i.equipado));
+    const kits = Object.entries(LD.PESO_KIT || {}).reduce((s, [k, p]) => s + p * num(((f.kits || {})[k] || {}).atual), 0);
+    const total = Math.round((usando + mochila + kits) * 100) / 100;
+    return { total, usando, mochila, kits, guardado: soma(inv.filter((i) => i.guardado)), max: CARGA_MOCHILA, sobre: total > CARGA_MOCHILA, passa: Math.max(0, total - CARGA_MOCHILA) };
   }
 
   function combinarProtecoes(lista) {
@@ -1021,6 +1054,8 @@
     if (hasTraco(f, 'reflexos_gato')) iniciativa += 2;
 
     let deslocamento = 10 + (hasTraco(f, 'corredor') ? 5 : 0) + 2 * G('corrida');
+    const peso = cargaDe(f);
+    if (peso.sobre) deslocamento = Math.floor(deslocamento / 2);
     const percepcaoPassiva = 10 + A.VON + pericia('percepcao') - (hasTraco(f, 'distraido') ? 3 : 0);
 
     // Potência
@@ -1051,7 +1086,7 @@
       resistencia: A.VIG + protecao, potPoder, potGolpe, dadosForca, iniciativa, deslocamento, percepcaoPassiva,
       reflexos: A.AGI + pericia('acrobacia'), fortitude: A.VIG + pericia('resiliencia'), mente: A.VON + pericia('concentracao'),
       esquivar: A.AGI + pericia('esquiva'), brecha: A.INT + pericia('tatica'), kitCura: `2d6+${pericia('medicina')}`, folego: (A.VIG + 1 + G('folego')) * (hasTraco(f, 'mergulhador') ? 2 : 1), bloquear: A.FOR + pericia('guarda'),
-      carga: CARGA_MOCHILA, tetoPericia: tetoPericia(f), G, teto: TETO_ATRIBUTO, ptTotal, ptGastos, ptLivres: ptTotal - ptGastos, ptPericias, ptEstilos, ptQualidades, ptOpcao, defeitosPT, fe,
+      carga: CARGA_MOCHILA, peso, sobrecarregado: peso.sobre, tetoPericia: tetoPericia(f), G, teto: TETO_ATRIBUTO, ptTotal, ptGastos, ptLivres: ptTotal - ptGastos, ptPericias, ptEstilos, ptQualidades, ptOpcao, defeitosPT, fe,
       ppTotal, ppGastos, ppLivres: ppTotal - ppGastos, grauMax: grauMaximo(f), profAtaque, profEnergetico,
       recursos: recursos(f), dinheiro: dinheiro(f), dinheiroInicial: dinheiroInicial(f), equip, pericia
     };
@@ -1083,7 +1118,7 @@
     c = c || calc(f);
     const out = [];
     const extra = (g) => Math.floor(g / 2);
-    const todas = (f.inventario || []).filter((i) => i.cat === 'arma')
+    const todas = (f.inventario || []).filter((i) => i.cat === 'arma' && !i.guardado)
       .map((i) => Object.assign({}, LD.store ? (LD.store.get('itens', i.itemId) || {}) : {}, i));
     const armas = todas.filter((w) => w.equipado);
     // Armas: as empunhadas primeiro, depois as que estão na mochila.
@@ -1107,7 +1142,7 @@
     if (natP) out.unshift({ nome: natP.nome || 'Armas Naturais', sub: `Luta ${gL} · Grau ${num(natP.grau, 1)} · crítico causa Sangramento`, attr: 'FOR', bonus: c.A.FOR + gL, dados: `${base + nat}d6`, danoFixo: fixo, expr: `${base + nat}d6+${fixo}` });
     out.unshift({ nome: 'Desarmado', sub: `Luta ${gL} · soco, chute`, attr: 'FOR', bonus: c.A.FOR + gL, dados: `${base}d6`, danoFixo: fixo, expr: `${base}d6+${fixo}` });
     // Itens de arremesso com dano (granadas, facas): rolam com Arremesso.
-    (f.inventario || []).filter((i) => i.cat !== 'arma' && /\d+d\d+/.test(i.dano || i.dadosBase || '')).forEach((i) => {
+    (f.inventario || []).filter((i) => i.cat !== 'arma' && !i.guardado && /\d+d\d+/.test(i.dano || i.dadosBase || '')).forEach((i) => {
       const g = c.G('arremesso');
       out.push({ nome: i.nome, sub: `Arremesso ${g}${i.cargasMax ? ` · ${num(i.cargas)}/${num(i.cargasMax)}` : ''}`, attr: 'AGI', bonus: c.A.AGI + g, expr: i.dano || i.dadosBase, nota: i.propriedades || '' });
     });
@@ -1275,5 +1310,5 @@
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.REP_LADO = REP_LADO; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
-  LD.rules = { boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
+  LD.rules = { pesoItem, pesoBase, cargaDe, kg, naMochila, SOBRECARGA, boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
 })();

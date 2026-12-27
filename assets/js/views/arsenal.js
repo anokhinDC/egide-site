@@ -31,11 +31,18 @@
     return { k: 'longe', txt: `Faltam ${R.fmtUS(preco - c.dinheiro)}`, cls: 'bad' };
   }
 
+  // Peso guardado junto com o item: da Loja ou do catálogo. Sem nenhum dos dois, a ficha estima pela categoria.
+  function pesoDe(item) {
+    const b = R.pesoBase({ itemId: item.id, cat: item.cat, peso: item.peso });
+    return b.estimado ? {} : { peso: b.peso, pesoCargas: b.por };
+  }
+
   function entradaDe(item, origem) {
     return {
       uid: LD.store.newId('iv'), itemId: item.id, nome: item.nome, cat: item.cat, dano: item.dano || '', potencia: num(item.potencia),
       protecao: num(item.protecao), defesa: num(item.defesa), cargas: num(item.cargas), cargasMax: num(item.cargas),
       pericia: item.pericia || '', dadosBase: item.dadosBase || '', dadosExtra: item.dadosExtra || '', bonusFixo: num(item.bonusFixo),
+      ...pesoDe(item),
       propriedades: item.propriedades || '', origem, preco: num(item.preco), equipado: false,
       ...(LD.MUNICAO[item.id] ? { municao: LD.MUNICAO[item.id], municaoMax: LD.MUNICAO[item.id], municaoTipo: 'letal' } : {}),
       ...(item.municao ? { municao: item.municao } : {})
@@ -53,14 +60,17 @@
         k.atual += 1; k.max = Math.max(k.max, k.atual);
       } else if (item.cat !== 'servico') {
         // Utilizáveis (com carga) se juntam: comprar de novo soma as cargas.
-        const ja = num(item.cargas) ? x.inventario.find((i) => i.itemId === item.id) : null;
+        const ja = num(item.cargas) ? x.inventario.find((i) => i.itemId === item.id && !i.guardado) : null;
         if (ja) { ja.cargas = num(ja.cargas) + num(item.cargas); ja.cargasMax = Math.max(num(ja.cargasMax), ja.cargas); }
         else x.inventario.push(entradaDe(item, origem));
       }
       if (preco) { x.gastoTotal = num(x.gastoTotal) + preco; lancar(x, -preco, item.nome); }
       x.compras.push({ quando: Date.now(), item: item.nome, resultado });
       x.compras = x.compras.slice(-60);
-    }).then(() => LD.ui.toast(`${item.nome}: ${resultado}`));
+    }).then(() => {
+      const f = LD.fichas.ficha(fichaId); const p = f ? R.cargaDe(f) : null;
+      LD.ui.toast(`${item.nome}: ${resultado}${p && p.sobre ? `. Sobrecarregado: ${R.kg(p.total)} de ${p.max} kg.` : ''}`, p && p.sobre ? 'erro' : undefined);
+    });
   }
 
   function comprar(item, fichaId) {
@@ -84,6 +94,7 @@
           ${field('Categoria', select('cat', LD.CATEGORIAS.map((x) => ({ key: x.key, nome: x.nome })), it.cat))}
           ${field('Preço (US$)', `<input name="preco" type="number" min="0" step="10" value="${esc(it.preco || 0)}">`)}
           ${field('Cargas', `<input name="cargas" type="number" min="0" max="20" value="${esc(it.cargas || '')}">`)}
+          ${field('Peso (kg)', `<input name="peso" type="number" min="0" max="500" step="0.05" value="${novo ? '' : R.pesoBase({ itemId: it.id, cat: it.cat, peso: it.peso }).peso}" placeholder="vazio: estimado">`)}
         </div>
         <div class="row">
           ${field('Perícia (armas)', select('pericia', [{ key: '', nome: '—' }, { key: 'luta', nome: 'Luta' }, { key: 'pesadas', nome: 'Armas Pesadas' }, { key: 'laminas', nome: 'Lâminas' }, { key: 'arremesso', nome: 'Arremesso' }, { key: 'pontaria', nome: 'Pontaria' }], it.pericia || ''))}
@@ -106,6 +117,7 @@
           if (v.pericia === 'pontaria' || v.pericia === 'arremesso') { v.dadosBase = v.dados; v.dadosExtra = ''; } else { v.dadosExtra = v.dados; v.dadosBase = ''; }
           delete v.dados;
           ['cargas', 'potencia', 'protecao', 'defesa'].forEach((k) => { v[k] = num(v[k]); });
+          if (String(v.peso == null ? '' : v.peso).trim() === '') { delete v.peso; delete it.peso; } else v.peso = num(v.peso);
           LD.store.save('itens', Object.assign(it, v)).then(() => LD.ui.closeDrawer());
         });
         const rm = d.querySelector('[data-rm]');
@@ -145,9 +157,10 @@
     const venda = todos.filter((i) => !i.especial && casa(i));
     const especiais = mestre ? todos.filter((i) => i.especial && casa(i)).sort(ordem) : [];
     const cats = LD.CATEGORIAS.filter((x) => x.key !== 'especial');
+    const pesoTxt = (i) => { if (i.cat === 'servico' || i.cat === 'veiculo') return ''; const p = i.kit ? num((LD.PESO_KIT || {})[i.kit]) : R.pesoBase({ itemId: i.id, cat: i.cat, peso: i.peso }).peso; return p ? `Peso ${R.kg(p)}` : ''; };
     const card = (i) => {
       const s = situacao(i, f, c);
-      const stats = [i.dano ? `Dano ${i.dano}` : '', i.potencia ? `Potência ${i.potencia}` : '', i.protecao ? `Proteção ${i.protecao}` : '', i.defesa ? `Defesa ${sinal(num(i.defesa))}` : '', i.cargas ? `${i.cargas} carga${i.cargas > 1 ? 's' : ''}` : ''].filter(Boolean);
+      const stats = [i.dano ? `Dano ${i.dano}` : '', i.potencia ? `Potência ${i.potencia}` : '', i.protecao ? `Proteção ${i.protecao}` : '', i.defesa ? `Defesa ${sinal(num(i.defesa))}` : '', pesoTxt(i), i.cargas ? `${i.cargas} carga${i.cargas > 1 ? 's' : ''}` : ''].filter(Boolean);
       return `<article class="card item ${s.k}">
           <div class="card-title">${esc(i.nome)}</div>
           <div class="card-meta"><span class="preco">${i.especial ? '—' : esc(R.fmtUS(i.preco))}</span><span class="tag ${s.cls}">${esc(s.txt)}</span></div>
@@ -172,6 +185,7 @@
       ${fichas.length ? `<div class="buyer panel">
         <label class="inline">Comprando para ${select('ficha', fichas.map((x) => ({ key: x.id, nome: x.codinome || x.nome || 'Herói' })), st.fichaId, 'data-ficha')}</label>
         ${c ? `<span class="buyer-r"><span class="caps">Saldo</span><b>${esc(R.fmtUS(c.dinheiro))}</b></span>
+          <span class="tag ${c.sobrecarregado ? 'bad' : ''}">Carga ${esc(R.kg(c.peso.total).replace(' kg', ''))} / ${c.carga} kg</span>
           ${f.aprovada ? `<span class="tag ${f.novaEgide ? 'ok' : ''}">${f.novaEgide ? 'Nova Égide: Observatório grátis' : 'Fora da Nova Égide'}</span>` : '<span class="tag warn">Ficha não aprovada: ainda não compra</span>'}
           <a class="btn plain" href="#/ficha/${esc(f.id)}">Abrir a ficha</a>` : ''}
       </div>` : '<div class="empty small-empty">Crie uma ficha para comprar. <a href="#/fichas">Fichas</a></div>'}

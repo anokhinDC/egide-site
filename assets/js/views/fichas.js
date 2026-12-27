@@ -336,17 +336,19 @@
   }
 
   /* ---------- Penalidades das rolagens ---------- */
-  function penalidade(f, tipo) {
+  function penalidade(f, tipo, attr) {
     const m = f.medidores;
     let p = 0; const motivos = [];
     if (m.fadiga >= 2) { p -= 2; motivos.push('Fadiga'); } else if (m.fadiga === 1 && tipo === 'pericia') { p -= 2; motivos.push('Cansado'); }
     let sus = m.sussurro;
     if (R.hasTraco(f, 'vontade_ferro')) sus = Math.max(0, sus - 1);
     if (sus > 0) { p -= sus; motivos.push('Sussurro'); }
+    // Acima de 25 kg: −2 em todo teste de AGI (os ataques não passam o atributo, então não mudam).
+    if (attr === 'AGI' && R.cargaDe(f).sobre) { p += R.SOBRECARGA.agi; motivos.push('Sobrecarregado'); }
     return { p, motivos };
   }
-  function rolar(f, rotulo, bonus, tipo, extraCd) {
-    const pen = penalidade(f, tipo);
+  function rolar(f, rotulo, bonus, tipo, extraCd, attr) {
+    const pen = penalidade(f, tipo, attr);
     const cd = extraCd === false ? null : extraCd != null ? extraCd : st.cd ? Number(st.cd) : null;
     return LD.ui.rolarTeste(`${titulo(f)} · ${rotulo}${pen.motivos.length ? ` (${pen.motivos.join(', ')})` : ''}`, bonus + pen.p, { modo: st.modo, cd });
   }
@@ -405,7 +407,8 @@
       <div class="strip">
         <div class="grp"><span class="caps">Rolar com</span><div class="chips">${[['normal', 'Normal'], ['vantagem', 'Vantagem'], ['desvantagem', 'Desvantagem']].map(([k, n]) => `<button class="chip ${st.modo === k ? 'on' : ''}" data-modo="${k}">${n}</button>`).join('')}</div></div>
         <label class="inline">Contra CD <input type="number" min="0" max="60" data-cd value="${esc(st.cd)}" placeholder="—" style="width:64px"></label>
-        ${m.sussurro || m.condicoes.length ? `<div class="grp cond-row">
+        ${m.sussurro || m.condicoes.length || c.sobrecarregado ? `<div class="grp cond-row">
+          ${c.sobrecarregado ? `<span class="cond on" title="${esc(R.SOBRECARGA.texto)}">Sobrecarregado · ${esc(R.kg(c.peso.total))} de ${c.carga} kg</span>` : ''}
           ${m.sussurro ? `<span class="cond on">Sussurro ${m.sussurro}</span>` : ''}
           ${m.condicoes.map((k) => `<button class="cond on ${k === 'Brilhando' ? 'good' : ''}" data-cond="${esc(k)}" title="Tirar" ${editar ? '' : 'disabled'}>${esc(k)} ×</button>`).join('')}
         </div>` : ''}
@@ -445,8 +448,8 @@
               ${stat('Resistência', c.resistencia, `VIG ${c.A.VIG} + Proteção ${c.protecao}${c.detalheProt.length ? ` (${c.detalheProt.join(', ')})` : ''}`)}
               ${stat('Potência', c.potGolpe, 'soma em todo dano')}
               ${stat('Percepção passiva', c.percepcaoPassiva, '10 + VON + Percepção')}
-              ${stat('Deslocamento', c.deslocamento + ' m', 'por rodada')}
-              ${stat('Carga', c.carga + ' kg', 'a mochila, sempre')}
+              ${stat('Deslocamento', c.deslocamento + ' m', c.sobrecarregado ? 'metade: sobrecarregado' : 'por rodada')}
+              ${stat('Carga', `${R.kg(c.peso.total).replace(' kg', '')} / ${c.carga} kg`, c.sobrecarregado ? 'sobrecarregado' : 'tudo o que leva')}
               ${stat('Dinheiro', R.fmtUS(c.dinheiro), R.ganhoSemanal(f) ? `${R.fmtUS(R.ganhoSemanal(f))}/semana${R.boostSemanal(f) ? ` (💎 ${R.fmtUS(R.boostSemanal(f))} de boost)` : ''}` : (num(f.boosts) ? `💎 ${num(f.boosts)} boost${num(f.boosts) > 1 ? 's' : ''}` : 'sem salário'))}
               ${c.protecaoPoder <= 5 ? stat('Evasão', '✓', 'Ainda de Pé e Evasão valem') : ''}
             </div>
@@ -505,15 +508,15 @@
       const k = b.dataset.cond; const arr = x.medidores.condicoes;
       x.medidores.condicoes = arr.includes(k) ? arr.filter((y) => y !== k) : arr.concat(k);
     })));
-    const rolagens = { esq: ['Esquivar', c.esquivar, 'pericia'], blo: ['Bloquear', c.bloquear, 'pericia'], ini: ['Iniciativa', c.iniciativa, 'atributo'], ref: ['Reflexos', c.reflexos, 'salva'], for: ['Fortitude', c.fortitude, 'salva'], men: ['Mente', c.mente, 'salva'] };
-    el.querySelectorAll('[data-rolar]').forEach((b) => b.addEventListener('click', () => { const r = rolagens[b.dataset.rolar]; rolar(f, r[0], r[1], r[2], b.dataset.rolar === 'ini' ? false : undefined); }));
-    el.querySelectorAll('[data-attr]').forEach((b) => b.addEventListener('click', () => rolar(f, (LD.byKey(LD.ATRIBUTOS, b.dataset.attr) || {}).nome, c.A[b.dataset.attr], 'atributo')));
+    const rolagens = { esq: ['Esquivar', c.esquivar, 'pericia', 'AGI'], blo: ['Bloquear', c.bloquear, 'pericia'], ini: ['Iniciativa', c.iniciativa, 'atributo', 'AGI'], ref: ['Reflexos', c.reflexos, 'salva', 'AGI'], for: ['Fortitude', c.fortitude, 'salva'], men: ['Mente', c.mente, 'salva'] };
+    el.querySelectorAll('[data-rolar]').forEach((b) => b.addEventListener('click', () => { const r = rolagens[b.dataset.rolar]; rolar(f, r[0], r[1], r[2], b.dataset.rolar === 'ini' ? false : undefined, r[3]); }));
+    el.querySelectorAll('[data-attr]').forEach((b) => b.addEventListener('click', () => rolar(f, (LD.byKey(LD.ATRIBUTOS, b.dataset.attr) || {}).nome, c.A[b.dataset.attr], 'atributo', undefined, b.dataset.attr)));
     el.querySelectorAll('[data-per]').forEach((b) => b.addEventListener('click', () => {
       const p = LD.byKey(LD.PERICIAS, b.dataset.per);
       const mk = (marcas[p.key] || []);
       const modo = mk.some((m) => m.tipo === 'des') ? 'desvantagem' : null;
-      if (modo) { const antes = st.modo; st.modo = modo; rolar(f, `${p.nome} (${mk.map((m) => m.txt).join(', ')})`, c.A[p.attr] + R.grau(f, p.key), 'pericia'); st.modo = antes; return; }
-      rolar(f, p.nome, c.A[p.attr] + R.grau(f, p.key), 'pericia');
+      if (modo) { const antes = st.modo; st.modo = modo; rolar(f, `${p.nome} (${mk.map((m) => m.txt).join(', ')})`, c.A[p.attr] + R.grau(f, p.key), 'pericia', undefined, p.attr); st.modo = antes; return; }
+      rolar(f, p.nome, c.A[p.attr] + R.grau(f, p.key), 'pericia', undefined, p.attr);
     }));
     el.querySelectorAll('[data-atk]').forEach((b) => b.addEventListener('click', () => {
       const i = +b.dataset.atk; const a = ataques[i];
@@ -1354,9 +1357,28 @@
     });
   }
 
+  function blocoCarga(c) {
+    const p = c.peso; const pct = Math.min(100, p.total / p.max * 100);
+    const partes = [['Em uso', p.usando], ['Na mochila', p.mochila], ['Kits', p.kits]].filter((x) => x[1] > 0).map(([n, v]) => `${n} ${R.kg(v)}`);
+    if (p.guardado > 0) partes.push(`Em casa ${R.kg(p.guardado)} (não conta)`);
+    return `<div class="meter carga-m ${p.sobre ? 'sobre' : ''}">
+        <div class="meter-h"><span class="caps">Carga</span><span class="tag ${p.sobre ? 'bad' : pct >= 80 ? 'warn' : 'ok'}">${p.sobre ? `Sobrecarregado: ${esc(R.kg(p.passa))} a mais` : `Livre: ${esc(R.kg(p.max - p.total))}`}</span></div>
+        <div class="v">${esc(R.kg(p.total).replace(' kg', ''))}<small> / ${p.max} kg</small></div>
+        <div class="bar hp ${p.sobre ? 'low' : pct >= 80 ? 'mid' : ''}"><i style="width:${pct}%"></i></div>
+        ${partes.length ? `<small class="muted">${esc(partes.join(' · '))}</small>` : ''}
+        ${p.sobre ? `<small><b>${esc(R.SOBRECARGA.texto)}</b> Guarde itens em casa para voltar ao normal.</small>` : ''}
+      </div>`;
+  }
   function renderInventario(el, f, c, editar) {
     const inv = f.inventario || [];
     const cats = LD.CATEGORIAS;
+    // O peso de cada linha. A mestragem muda qualquer um; o jogador, só o dos itens livres (sem peso no catálogo).
+    const pesoLinha = (x) => {
+      if (!R.naMochila(x)) return '<div class="inv-peso muted">Não vai na mochila</div>';
+      const b = R.pesoBase(x); const v = R.pesoItem(x);
+      const muda = editar && (LD.store.isMaster() || !x.itemId) && !(b.por && !num(x.cargas));
+      return `<div class="inv-peso">${muda ? `<input type="number" min="0" max="500" step="0.1" data-peso="${x.i}" value="${Math.round(v * 100) / 100}" aria-label="Peso de ${esc(x.nome)} em kg"> kg` : `<b>${esc(R.kg(v))}</b>`}${b.estimado ? ' <span class="muted">estimado</span>' : ''}${x.guardado ? ' <span class="tag">Em casa, não conta</span>' : ''}</div>`;
+    };
     el.innerHTML = `
       <div class="page-head" style="margin-bottom:12px">
         <div class="saldo-box">
@@ -1366,21 +1388,23 @@
         </div>
         <a class="btn-primary" href="#/loja/${esc(f.id)}">Ir à Loja</a>
       </div>
+      ${blocoCarga(c)}
       ${inv.length ? cats.map((cat) => {
         const itens = inv.map((x, i) => Object.assign({ i }, x)).filter((x) => x.cat === cat.key);
         if (!itens.length) return '';
         return `<div class="subsect"><span>${esc(cat.nome)}</span></div>
           <div class="inv">${itens.map((x) => `
-            <div class="inv-row ${x.equipado ? 'eq' : ''}">
-              <div><div class="i-n">${esc(x.nome)}</div>
+            <div class="inv-row ${x.equipado && !x.guardado ? 'eq' : ''} ${x.guardado ? 'em-casa' : ''}">
+              <div><div class="i-n">${esc(x.nome)}</div>${pesoLinha(x)}
                 <details class="more" style="margin-top:4px"><summary>Detalhes</summary><div class="small">${[x.dano ? 'Dano ' + x.dano : '', x.potencia ? 'Potência ' + x.potencia : '', x.protecao ? 'Proteção ' + x.protecao : '', x.defesa ? 'Defesa ' + sinal(x.defesa) : '', x.propriedades || ''].filter(Boolean).map(esc).join(' · ')}</div>
                 <div class="tiny caps">${esc({ compra: 'Comprado', observatorio: 'Observatório', mestre: 'Dado pela mestragem', despojo: 'Despojo' }[x.origem] || '')}</div></details></div>
               ${x.municaoMax ? `<div class="inv-mun"><span class="tiny caps">Munição ${esc(LD.TIPOS_MUNICAO[x.municaoTipo] || 'letal')}</span>
                 ${editar ? stepper('mun' + x.i, num(x.municao), 0, num(x.municaoMax)) : `<b>${num(x.municao)}/${num(x.municaoMax)}</b>`}
-                ${editar ? Object.keys(LD.TIPOS_MUNICAO).map((t) => { const cx = inv.find((b) => b.municao === t && num(b.cargas) > 0); return `<button class="btn plain" data-recarga="${x.i}" data-tipo="${t}" ${cx ? '' : 'disabled'} title="${cx ? 'Gasta 1 carga da caixa' : 'Sem caixa desse tipo'}">Recarregar ${esc(LD.TIPOS_MUNICAO[t])}</button>`; }).join('') : ''}</div>` : ''}
+                ${editar ? Object.keys(LD.TIPOS_MUNICAO).map((t) => { const cx = inv.find((b) => b.municao === t && num(b.cargas) > 0 && !b.guardado); return `<button class="btn plain" data-recarga="${x.i}" data-tipo="${t}" ${cx ? '' : 'disabled'} title="${cx ? 'Gasta 1 carga da caixa' : 'Sem caixa desse tipo com você'}">Recarregar ${esc(LD.TIPOS_MUNICAO[t])}</button>`; }).join('') : ''}</div>` : ''}
               <div class="inv-c">${x.cargasMax ? `${editar ? stepper('carga' + x.i, num(x.cargas), 0, Math.max(num(x.cargasMax), num(x.cargas)) + 5) : `<b>${num(x.cargas)}</b>`}<span class="tiny muted">cargas</span>` : ''}</div>
               <div class="inv-a">
-                ${['protecao', 'arma', 'especial'].includes(x.cat) && editar ? checkbox('eq' + x.i, x.equipado, 'Usando', `data-eq="${x.i}"`) : ''}
+                ${['protecao', 'arma', 'especial'].includes(x.cat) && editar && !x.guardado ? checkbox('eq' + x.i, x.equipado, 'Usando', `data-eq="${x.i}"`) : ''}
+                ${editar && R.naMochila(x) ? `<button class="btn plain" data-casa="${x.i}">${x.guardado ? 'Levar' : 'Deixar em casa'}</button>` : ''}
                 ${editar ? `<button class="btn plain danger" data-rmi="${x.i}">Tirar</button>` : ''}
               </div>
             </div>`).join('')}</div>`;
@@ -1400,7 +1424,7 @@
     }));
     el.querySelectorAll('[data-recarga]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => {
       const arma = x.inventario[+b.dataset.recarga]; const tipo = b.dataset.tipo;
-      const caixa = x.inventario.find((i) => i.municao === tipo && num(i.cargas) > 0);
+      const caixa = x.inventario.find((i) => i.municao === tipo && num(i.cargas) > 0 && !i.guardado);
       if (!arma || !caixa) return;
       caixa.cargas = num(caixa.cargas) - 1; arma.municao = num(arma.municaoMax); arma.municaoTipo = tipo;
     })));
@@ -1420,6 +1444,15 @@
       });
     });
     el.querySelectorAll('[data-eq]').forEach((b) => b.addEventListener('change', () => mudar(f.id, (x) => { x.inventario[+b.dataset.eq].equipado = b.checked; })));
+    el.querySelectorAll('[data-casa]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => {
+      const it = x.inventario[+b.dataset.casa]; if (!it) return;
+      it.guardado = !it.guardado; if (it.guardado) it.equipado = false;
+    })));
+    el.querySelectorAll('[data-peso]').forEach((b) => b.addEventListener('change', () => mudar(f.id, (x) => {
+      const it = x.inventario[+b.dataset.peso]; if (!it) return;
+      const por = R.pesoBase(it).por; const v = R.clamp(num(b.value), 0, 500);
+      it.peso = por && num(it.cargas) ? Math.round(v * por / num(it.cargas) * 1000) / 1000 : v;
+    })));
     el.querySelectorAll('[data-rmi]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => { x.inventario.splice(+b.dataset.rmi, 1); })));
     const livre = el.querySelector('[data-add-livre]');
     if (livre) livre.addEventListener('click', () => {
@@ -1427,14 +1460,14 @@
         eyebrow: 'Inventário', title: 'Item livre',
         body: `${field('Nome', '<input name="nome" class="big">')}
           ${field('Categoria', select('cat', cats.map((x) => ({ key: x.key, nome: x.nome })), 'gadget'))}
-          <div class="row">${field('Proteção', '<input name="protecao" type="number" min="0" max="10">')}${field('Defesa', '<input name="defesa" type="number" min="-3" max="5">')}${field('Cargas', '<input name="cargas" type="number" min="0" max="20">')}</div>
+          <div class="row">${field('Proteção', '<input name="protecao" type="number" min="0" max="10">')}${field('Defesa', '<input name="defesa" type="number" min="-3" max="5">')}${field('Cargas', '<input name="cargas" type="number" min="0" max="20">')}${field('Peso (kg)', '<input name="peso" type="number" min="0" max="500" step="0.1" placeholder="vazio: estimado">')}</div>
           ${field('Propriedades', '<textarea name="propriedades"></textarea>')}
           ${field('De onde veio', select('origem', [{ key: 'despojo', nome: 'Despojo' }, { key: 'mestre', nome: 'Dado pela mestragem' }, { key: 'compra', nome: 'Compra' }], 'despojo'))}`,
         foot: '<button class="btn-primary" data-ok>Pôr na mochila</button>',
         onMount: (d) => d.querySelector('[data-ok]').addEventListener('click', () => {
           const v = LD.ui.readForm(d.querySelector('.drawer-body'));
           if (!v.nome) { LD.ui.toast('Dê um nome ao item.', 'erro'); return; }
-          mudar(f.id, (x) => { x.inventario.push({ uid: LD.store.newId('iv'), itemId: '', nome: v.nome, cat: v.cat, protecao: num(v.protecao), defesa: num(v.defesa), cargas: num(v.cargas), cargasMax: num(v.cargas), propriedades: v.propriedades, origem: v.origem, equipado: false }); });
+          mudar(f.id, (x) => { x.inventario.push({ uid: LD.store.newId('iv'), itemId: '', nome: v.nome, cat: v.cat, protecao: num(v.protecao), defesa: num(v.defesa), cargas: num(v.cargas), cargasMax: num(v.cargas), propriedades: v.propriedades, origem: v.origem, equipado: false, ...(String(v.peso == null ? '' : v.peso).trim() !== '' ? { peso: R.clamp(num(v.peso), 0, 500) } : {}) }); });
           LD.ui.closeDrawer();
         })
       });

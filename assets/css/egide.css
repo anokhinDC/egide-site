@@ -768,3 +768,10 @@ select { font-family: var(--ui); }
 .inscr-n { text-align: right; }
 .inscr-r { display: grid; gap: 18px; padding: 10px 0; } .inscr-ol li { margin-bottom: 8px; }
 @media (min-width: 861px) and (max-width: 940px) { .menu a { padding: 0 5px; font-size: 17px; } }
+
+/* Carga (peso do inventário) */
+.carga-m{margin-bottom:16px}
+.carga-m.sobre .v{color:var(--red-t)}
+.inv-peso{font-size:14px;margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.inv-peso input{width:76px;border:var(--bd-thin);padding:2px 6px;font:600 14px var(--ui);background:var(--white);color:var(--ink)}
+.inv-row.em-casa{opacity:.7}

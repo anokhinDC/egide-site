@@ -37,7 +37,7 @@ REAÇÕES  Esquivar 1d20 + AGI + Esquiva ≥ ataque → errou
     ['status', 'Valores derivados', () => tabela(['Valor', 'Fórmula'], [
       ['PV máximo', '30 + VIG × 5 + 3 por degrau de Classe'], ['Defesa', '10 + Esquiva + bônus'], ['Resistência', 'VIG + Proteção (mínimo Classe × 5)'], ['Potência', 'Classe × 5 em todo dano (Treinados 5; com arma, a maior)'],
       ['Iniciativa', '1d20 + AGI + Percepção'], ['Energia máxima', '4 + VIG (Arcanos: 4 + VON), +1 na Classe 1,7, 2,7 e 3,7'], ['Percepção passiva', '10 + VON + Percepção'], ['CD dos poderes', '10 + Grau'],
-      ['Reflexos / Fortitude / Mente', 'AGI + Acrobacia / VIG + Resiliência / VON + Concentração'], ['Carga', '25 kg (a mochila, sempre)']])],
+      ['Reflexos / Fortitude / Mente', 'AGI + Acrobacia / VIG + Resiliência / VON + Concentração'], ['Carga', '25 kg para todo mundo, somando o que está em uso, na mochila e os Kits. O que ficou em casa não conta'], ['Sobrecarregado (acima de 25 kg)', LD.rules.SOBRECARGA.texto]])],
     ['reputacao', 'Reputação', () => `
       <p><b>Dois eixos e uma ficha.</b> A Reputação mostra o que a cidade pensa de você, e cada ficha tem o seu mapa na aba Campanha.</p>
       ${tabela(['Eixo', 'Vai de', 'O que mede'], [['Povo (vertical)', '−100 a +100', 'De supervilão a o maior herói da cidade.'], ['Governo ↔ Kael (horizontal)', '−100 Kael · +100 Governo', 'Com quem você está alinhado. No meio, independente.'], ['Ficha no governo', '0 a 100', 'Quanto o governo sabe de você, bom ou ruim. Disfarce deixa o povo sem saber, mas o governo anota.']])}
