@@ -617,14 +617,21 @@
 
   function temPoder(f, keys) { return (f.poderes || []).some((p) => keys.includes(p.base)); }
 
+  // Equipado = vai com a pessoa: pesa e vale. Desequipado = fica para trás: não pesa e não pode ser usado.
+  // Fichas antigas: arma, proteção e especial seguem a marca "Usando" que já tinham; o resto começa equipado.
+  function levando(i) {
+    if (i.guardado) return false;
+    return !['arma', 'protecao', 'especial'].includes(i.cat) || !!i.equipado;
+  }
+  function equipar(i, sim) { i.equipado = !!sim; i.guardado = !sim; }
   // Itens do inventário que contam agora (equipados).
   function itensEquipados(f) {
-    return (f.inventario || []).filter((i) => i.equipado && !i.guardado).map((i) => Object.assign({}, LD.store ? (LD.store.get('itens', i.itemId) || {}) : {}, i));
+    return (f.inventario || []).filter(levando).map((i) => Object.assign({}, LD.store ? (LD.store.get('itens', i.itemId) || {}) : {}, i));
   }
 
   /* ---------- Carga ----------
-   * Limite de 25 kg para todo mundo. Conta tudo o que a pessoa leva, na mão, no corpo ou na mochila, e os Kits.
-   * Não contam: o que ficou guardado em casa, veículos e serviços. */
+   * Limite de 25 kg para todo mundo. Conta tudo o que está equipado, e os Kits.
+   * Não contam: o que está desequipado, veículos e serviços. */
   const SOBRECARGA = { agi: -2, texto: 'Deslocamento pela metade e −2 nos testes de AGI (Esquivar, Reflexos, Iniciativa e Perícias de AGI). Ataques não mudam.' };
   const kg = (n) => (Math.round(num(n) * 100) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' kg';
   const temPeso = (v) => v !== undefined && v !== null && v !== '' && isFinite(Number(v));
@@ -648,11 +655,10 @@
   function cargaDe(f) {
     const inv = (f.inventario || []).filter(naMochila);
     const soma = (l) => l.reduce((s, i) => s + pesoItem(i), 0);
-    const usando = soma(inv.filter((i) => !i.guardado && i.equipado));
-    const mochila = soma(inv.filter((i) => !i.guardado && !i.equipado));
+    const equipado = soma(inv.filter(levando));
     const kits = Object.entries(LD.PESO_KIT || {}).reduce((s, [k, p]) => s + p * num(((f.kits || {})[k] || {}).atual), 0);
-    const total = Math.round((usando + mochila + kits) * 100) / 100;
-    return { total, usando, mochila, kits, guardado: soma(inv.filter((i) => i.guardado)), max: CARGA_MOCHILA, sobre: total > CARGA_MOCHILA, passa: Math.max(0, total - CARGA_MOCHILA) };
+    const total = Math.round((equipado + kits) * 100) / 100;
+    return { total, equipado, kits, fora: soma(inv.filter((i) => !levando(i))), max: CARGA_MOCHILA, sobre: total > CARGA_MOCHILA, passa: Math.max(0, total - CARGA_MOCHILA) };
   }
 
   function combinarProtecoes(lista) {
@@ -1118,11 +1124,10 @@
     c = c || calc(f);
     const out = [];
     const extra = (g) => Math.floor(g / 2);
-    const todas = (f.inventario || []).filter((i) => i.cat === 'arma' && !i.guardado)
+    const todas = (f.inventario || []).filter((i) => i.cat === 'arma' && levando(i))
       .map((i) => Object.assign({}, LD.store ? (LD.store.get('itens', i.itemId) || {}) : {}, i));
-    const armas = todas.filter((w) => w.equipado);
-    // Armas: as empunhadas primeiro, depois as que estão na mochila.
-    armas.concat(todas.filter((w) => !w.equipado)).forEach((w) => {
+    // Só as armas equipadas.
+    todas.forEach((w) => {
       const p = LD.byKey(PERICIAS, w.pericia) || LD.byKey(PERICIAS, 'luta');
       const g = c.G(p.key);
       const attr = p.attr;
@@ -1132,7 +1137,7 @@
       pot = Math.max(num(w.potencia), c.potGolpe);
       const danoFixo = c.A[attr] + pot + num(w.bonusFixo);
       const mun = w.municaoMax ? ` · ${num(w.municao)}/${num(w.municaoMax)} tiros` : '';
-      out.push({ nome: w.nome, sub: `${p.nome} ${g}${w.equipado ? '' : ' · na mochila'}${mun}`, attr, bonus: c.A[attr] + g, dados: `${dados}d6`, danoFixo, expr: `${dados}d6+${danoFixo}` });
+      out.push({ nome: w.nome, sub: `${p.nome} ${g}${mun}`, attr, bonus: c.A[attr] + g, dados: `${dados}d6`, danoFixo, expr: `${dados}d6+${danoFixo}` });
     });
     // Golpe desarmado sempre aparece. Armas Naturais somam +1d6 por Grau.
     const gL = c.G('luta');
@@ -1142,7 +1147,7 @@
     if (natP) out.unshift({ nome: natP.nome || 'Armas Naturais', sub: `Luta ${gL} · Grau ${num(natP.grau, 1)} · crítico causa Sangramento`, attr: 'FOR', bonus: c.A.FOR + gL, dados: `${base + nat}d6`, danoFixo: fixo, expr: `${base + nat}d6+${fixo}` });
     out.unshift({ nome: 'Desarmado', sub: `Luta ${gL} · soco, chute`, attr: 'FOR', bonus: c.A.FOR + gL, dados: `${base}d6`, danoFixo: fixo, expr: `${base}d6+${fixo}` });
     // Itens de arremesso com dano (granadas, facas): rolam com Arremesso.
-    (f.inventario || []).filter((i) => i.cat !== 'arma' && !i.guardado && /\d+d\d+/.test(i.dano || i.dadosBase || '')).forEach((i) => {
+    (f.inventario || []).filter((i) => i.cat !== 'arma' && levando(i) && /\d+d\d+/.test(i.dano || i.dadosBase || '')).forEach((i) => {
       const g = c.G('arremesso');
       out.push({ nome: i.nome, sub: `Arremesso ${g}${i.cargasMax ? ` · ${num(i.cargas)}/${num(i.cargasMax)}` : ''}`, attr: 'AGI', bonus: c.A.AGI + g, expr: i.dano || i.dadosBase, nota: i.propriedades || '' });
     });
@@ -1174,7 +1179,7 @@
   function assinaturaTecnica(t) { t = t || {}; return JSON.stringify([t.nome || '', t.poder || '', t.efeito || '', t.limite || '', t.acerto || 'bonus', t.dano !== false, t.suprema || '']); }
   function golpeFisico(f, c) {
     const media = (e) => { const m = String(e || '').match(/^(\d+)d(\d+)([+-]\d+)?$/); return m ? m[1] * (+m[2] + 1) / 2 + num(m[3]) : 0; };
-    return ataques(f, c).filter((a) => a.attr && a.dados && a.nota === undefined && !/^(Poder|Feitiço)/.test(a.sub || '') && !/na mochila/.test(a.sub || ''))
+    return ataques(f, c).filter((a) => a.attr && a.dados && a.nota === undefined && !/^(Poder|Feitiço)/.test(a.sub || ''))
       .sort((a, b) => media(b.expr) - media(a.expr))[0];
   }
   function tecnica(f, c, comoSuprema) {
@@ -1310,5 +1315,5 @@
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.REP_LADO = REP_LADO; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
-  LD.rules = { pesoItem, pesoBase, cargaDe, kg, naMochila, SOBRECARGA, boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
+  LD.rules = { levando, equipar, pesoItem, pesoBase, cargaDe, kg, naMochila, SOBRECARGA, boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
 })();

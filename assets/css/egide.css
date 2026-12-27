@@ -774,4 +774,4 @@ select { font-family: var(--ui); }
 .carga-m.sobre .v{color:var(--red-t)}
 .inv-peso{font-size:14px;margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .inv-peso input{width:76px;border:var(--bd-thin);padding:2px 6px;font:600 14px var(--ui);background:var(--white);color:var(--ink)}
-.inv-row.em-casa{opacity:.7}
+.inv-row.fora{opacity:.7}

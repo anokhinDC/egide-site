@@ -43,7 +43,7 @@
       protecao: num(item.protecao), defesa: num(item.defesa), cargas: num(item.cargas), cargasMax: num(item.cargas),
       pericia: item.pericia || '', dadosBase: item.dadosBase || '', dadosExtra: item.dadosExtra || '', bonusFixo: num(item.bonusFixo),
       ...pesoDe(item),
-      propriedades: item.propriedades || '', origem, preco: num(item.preco), equipado: false,
+      propriedades: item.propriedades || '', origem, preco: num(item.preco), equipado: true,
       ...(LD.MUNICAO[item.id] ? { municao: LD.MUNICAO[item.id], municaoMax: LD.MUNICAO[item.id], municaoTipo: 'letal' } : {}),
       ...(item.municao ? { municao: item.municao } : {})
     };
@@ -60,7 +60,7 @@
         k.atual += 1; k.max = Math.max(k.max, k.atual);
       } else if (item.cat !== 'servico') {
         // Utilizáveis (com carga) se juntam: comprar de novo soma as cargas.
-        const ja = num(item.cargas) ? x.inventario.find((i) => i.itemId === item.id && !i.guardado) : null;
+        const ja = num(item.cargas) ? x.inventario.find((i) => i.itemId === item.id) : null;
         if (ja) { ja.cargas = num(ja.cargas) + num(item.cargas); ja.cargasMax = Math.max(num(ja.cargasMax), ja.cargas); }
         else x.inventario.push(entradaDe(item, origem));
       }

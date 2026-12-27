@@ -32,7 +32,7 @@ Ao lado fica o orçamento de pontos, com a lista de pendências. A ficha tem qua
 
 - **Jogar**: rolagens, medidores, condições, Kits e descanso.
 - **Construção**: os 7 passos de criação.
-- **Inventário**: o que o herói carrega, com o peso de cada item. Limite de 25 kg; acima disso, Sobrecarregado (Deslocamento pela metade, −2 nos testes de AGI).
+- **Inventário**: o que o herói carrega, com o peso de cada item e o botão Equipar/Desequipar. Só o equipado pesa e pode ser usado. Limite de 25 kg; acima disso, Sobrecarregado (Deslocamento pela metade, −2 nos testes de AGI).
 - **História**: aparência, história e anotações.
 
 ### II. Poderes

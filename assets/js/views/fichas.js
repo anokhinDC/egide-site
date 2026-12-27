@@ -1359,14 +1359,14 @@
 
   function blocoCarga(c) {
     const p = c.peso; const pct = Math.min(100, p.total / p.max * 100);
-    const partes = [['Em uso', p.usando], ['Na mochila', p.mochila], ['Kits', p.kits]].filter((x) => x[1] > 0).map(([n, v]) => `${n} ${R.kg(v)}`);
-    if (p.guardado > 0) partes.push(`Em casa ${R.kg(p.guardado)} (não conta)`);
+    const partes = [['Equipado', p.equipado], ['Kits', p.kits]].filter((x) => x[1] > 0).map(([n, v]) => `${n} ${R.kg(v)}`);
+    if (p.fora > 0) partes.push(`Desequipado ${R.kg(p.fora)} (não conta)`);
     return `<div class="meter carga-m ${p.sobre ? 'sobre' : ''}">
         <div class="meter-h"><span class="caps">Carga</span><span class="tag ${p.sobre ? 'bad' : pct >= 80 ? 'warn' : 'ok'}">${p.sobre ? `Sobrecarregado: ${esc(R.kg(p.passa))} a mais` : `Livre: ${esc(R.kg(p.max - p.total))}`}</span></div>
         <div class="v">${esc(R.kg(p.total).replace(' kg', ''))}<small> / ${p.max} kg</small></div>
         <div class="bar hp ${p.sobre ? 'low' : pct >= 80 ? 'mid' : ''}"><i style="width:${pct}%"></i></div>
         ${partes.length ? `<small class="muted">${esc(partes.join(' · '))}</small>` : ''}
-        ${p.sobre ? `<small><b>${esc(R.SOBRECARGA.texto)}</b> Guarde itens em casa para voltar ao normal.</small>` : ''}
+        ${p.sobre ? `<small><b>${esc(R.SOBRECARGA.texto)}</b> Desequipe itens para voltar ao normal.</small>` : ''}
       </div>`;
   }
   function renderInventario(el, f, c, editar) {
@@ -1374,10 +1374,10 @@
     const cats = LD.CATEGORIAS;
     // O peso de cada linha. A mestragem muda qualquer um; o jogador, só o dos itens livres (sem peso no catálogo).
     const pesoLinha = (x) => {
-      if (!R.naMochila(x)) return '<div class="inv-peso muted">Não vai na mochila</div>';
+      if (!R.naMochila(x)) return `<div class="inv-peso muted">Não pesa${R.levando(x) ? '' : ' <span class="tag">Desequipado</span>'}</div>`;
       const b = R.pesoBase(x); const v = R.pesoItem(x);
       const muda = editar && (LD.store.isMaster() || !x.itemId) && !(b.por && !num(x.cargas));
-      return `<div class="inv-peso">${muda ? `<input type="number" min="0" max="500" step="0.1" data-peso="${x.i}" value="${Math.round(v * 100) / 100}" aria-label="Peso de ${esc(x.nome)} em kg"> kg` : `<b>${esc(R.kg(v))}</b>`}${b.estimado ? ' <span class="muted">estimado</span>' : ''}${x.guardado ? ' <span class="tag">Em casa, não conta</span>' : ''}</div>`;
+      return `<div class="inv-peso">${muda ? `<input type="number" min="0" max="500" step="0.1" data-peso="${x.i}" value="${Math.round(v * 100) / 100}" aria-label="Peso de ${esc(x.nome)} em kg"> kg` : `<b>${esc(R.kg(v))}</b>`}${b.estimado ? ' <span class="muted">estimado</span>' : ''}${R.levando(x) ? '' : ' <span class="tag">Desequipado: não conta</span>'}</div>`;
     };
     el.innerHTML = `
       <div class="page-head" style="margin-bottom:12px">
@@ -1394,17 +1394,16 @@
         if (!itens.length) return '';
         return `<div class="subsect"><span>${esc(cat.nome)}</span></div>
           <div class="inv">${itens.map((x) => `
-            <div class="inv-row ${x.equipado && !x.guardado ? 'eq' : ''} ${x.guardado ? 'em-casa' : ''}">
+            <div class="inv-row ${R.levando(x) ? 'eq' : 'fora'}">
               <div><div class="i-n">${esc(x.nome)}</div>${pesoLinha(x)}
                 <details class="more" style="margin-top:4px"><summary>Detalhes</summary><div class="small">${[x.dano ? 'Dano ' + x.dano : '', x.potencia ? 'Potência ' + x.potencia : '', x.protecao ? 'Proteção ' + x.protecao : '', x.defesa ? 'Defesa ' + sinal(x.defesa) : '', x.propriedades || ''].filter(Boolean).map(esc).join(' · ')}</div>
                 <div class="tiny caps">${esc({ compra: 'Comprado', observatorio: 'Observatório', mestre: 'Dado pela mestragem', despojo: 'Despojo' }[x.origem] || '')}</div></details></div>
               ${x.municaoMax ? `<div class="inv-mun"><span class="tiny caps">Munição ${esc(LD.TIPOS_MUNICAO[x.municaoTipo] || 'letal')}</span>
                 ${editar ? stepper('mun' + x.i, num(x.municao), 0, num(x.municaoMax)) : `<b>${num(x.municao)}/${num(x.municaoMax)}</b>`}
-                ${editar ? Object.keys(LD.TIPOS_MUNICAO).map((t) => { const cx = inv.find((b) => b.municao === t && num(b.cargas) > 0 && !b.guardado); return `<button class="btn plain" data-recarga="${x.i}" data-tipo="${t}" ${cx ? '' : 'disabled'} title="${cx ? 'Gasta 1 carga da caixa' : 'Sem caixa desse tipo com você'}">Recarregar ${esc(LD.TIPOS_MUNICAO[t])}</button>`; }).join('') : ''}</div>` : ''}
+                ${editar ? Object.keys(LD.TIPOS_MUNICAO).map((t) => { const cx = inv.find((b) => b.municao === t && num(b.cargas) > 0 && R.levando(b)); return `<button class="btn plain" data-recarga="${x.i}" data-tipo="${t}" ${cx ? '' : 'disabled'} title="${cx ? 'Gasta 1 carga da caixa' : 'Sem caixa desse tipo equipada'}">Recarregar ${esc(LD.TIPOS_MUNICAO[t])}</button>`; }).join('') : ''}</div>` : ''}
               <div class="inv-c">${x.cargasMax ? `${editar ? stepper('carga' + x.i, num(x.cargas), 0, Math.max(num(x.cargasMax), num(x.cargas)) + 5) : `<b>${num(x.cargas)}</b>`}<span class="tiny muted">cargas</span>` : ''}</div>
               <div class="inv-a">
-                ${['protecao', 'arma', 'especial'].includes(x.cat) && editar && !x.guardado ? checkbox('eq' + x.i, x.equipado, 'Usando', `data-eq="${x.i}"`) : ''}
-                ${editar && R.naMochila(x) ? `<button class="btn plain" data-casa="${x.i}">${x.guardado ? 'Levar' : 'Deixar em casa'}</button>` : ''}
+                ${editar ? `<button class="btn" data-eq="${x.i}" title="${R.levando(x) ? 'Fica para trás: não pesa e não pode ser usado' : 'Vai com você: pesa e pode ser usado'}">${R.levando(x) ? 'Desequipar' : 'Equipar'}</button>` : ''}
                 ${editar ? `<button class="btn plain danger" data-rmi="${x.i}">Tirar</button>` : ''}
               </div>
             </div>`).join('')}</div>`;
@@ -1424,7 +1423,7 @@
     }));
     el.querySelectorAll('[data-recarga]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => {
       const arma = x.inventario[+b.dataset.recarga]; const tipo = b.dataset.tipo;
-      const caixa = x.inventario.find((i) => i.municao === tipo && num(i.cargas) > 0 && !i.guardado);
+      const caixa = x.inventario.find((i) => i.municao === tipo && num(i.cargas) > 0 && R.levando(i));
       if (!arma || !caixa) return;
       caixa.cargas = num(caixa.cargas) - 1; arma.municao = num(arma.municaoMax); arma.municaoTipo = tipo;
     })));
@@ -1443,10 +1442,8 @@
         x.extrato = (x.extrato || []).concat({ quando: Date.now(), valor: v, motivo: m }).slice(-80);
       });
     });
-    el.querySelectorAll('[data-eq]').forEach((b) => b.addEventListener('change', () => mudar(f.id, (x) => { x.inventario[+b.dataset.eq].equipado = b.checked; })));
-    el.querySelectorAll('[data-casa]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => {
-      const it = x.inventario[+b.dataset.casa]; if (!it) return;
-      it.guardado = !it.guardado; if (it.guardado) it.equipado = false;
+    el.querySelectorAll('[data-eq]').forEach((b) => b.addEventListener('click', () => mudar(f.id, (x) => {
+      const it = x.inventario[+b.dataset.eq]; if (it) R.equipar(it, !R.levando(it));
     })));
     el.querySelectorAll('[data-peso]').forEach((b) => b.addEventListener('change', () => mudar(f.id, (x) => {
       const it = x.inventario[+b.dataset.peso]; if (!it) return;
@@ -1463,11 +1460,11 @@
           <div class="row">${field('Proteção', '<input name="protecao" type="number" min="0" max="10">')}${field('Defesa', '<input name="defesa" type="number" min="-3" max="5">')}${field('Cargas', '<input name="cargas" type="number" min="0" max="20">')}${field('Peso (kg)', '<input name="peso" type="number" min="0" max="500" step="0.1" placeholder="vazio: estimado">')}</div>
           ${field('Propriedades', '<textarea name="propriedades"></textarea>')}
           ${field('De onde veio', select('origem', [{ key: 'despojo', nome: 'Despojo' }, { key: 'mestre', nome: 'Dado pela mestragem' }, { key: 'compra', nome: 'Compra' }], 'despojo'))}`,
-        foot: '<button class="btn-primary" data-ok>Pôr na mochila</button>',
+        foot: '<button class="btn-primary" data-ok>Pôr no inventário</button>',
         onMount: (d) => d.querySelector('[data-ok]').addEventListener('click', () => {
           const v = LD.ui.readForm(d.querySelector('.drawer-body'));
           if (!v.nome) { LD.ui.toast('Dê um nome ao item.', 'erro'); return; }
-          mudar(f.id, (x) => { x.inventario.push({ uid: LD.store.newId('iv'), itemId: '', nome: v.nome, cat: v.cat, protecao: num(v.protecao), defesa: num(v.defesa), cargas: num(v.cargas), cargasMax: num(v.cargas), propriedades: v.propriedades, origem: v.origem, equipado: false, ...(String(v.peso == null ? '' : v.peso).trim() !== '' ? { peso: R.clamp(num(v.peso), 0, 500) } : {}) }); });
+          mudar(f.id, (x) => { x.inventario.push({ uid: LD.store.newId('iv'), itemId: '', nome: v.nome, cat: v.cat, protecao: num(v.protecao), defesa: num(v.defesa), cargas: num(v.cargas), cargasMax: num(v.cargas), propriedades: v.propriedades, origem: v.origem, equipado: true, ...(String(v.peso == null ? '' : v.peso).trim() !== '' ? { peso: R.clamp(num(v.peso), 0, 500) } : {}) }); });
           LD.ui.closeDrawer();
         })
       });

@@ -52,13 +52,13 @@
   // Campos de dentro de um item (poder, item do inventário, vínculo...).
   const SUBNOMES = { grau: 'Grau', base: 'Base', modo: 'Modo', attr: 'Atributo', alvo: 'Alvo', descritor: 'Descrição', notas: 'Notas', extras: 'Extras', falhas: 'Falhas',
     variacoes: 'Variações', nome: 'Nome', qtd: 'Quantidade', quantidade: 'Quantidade', equipado: 'Equipado', municao: 'Munição', pente: 'Pente', nivel: 'Nível', texto: 'Texto',
-    titulo: 'Título', area: 'Área', data: 'Data', preco: 'Preço', dano: 'Dano', protecao: 'Proteção', defesa: 'Defesa', propriedades: 'Propriedades', peso: 'Peso (kg)', guardado: 'Guardado em casa', cargas: 'Cargas', pronto: 'Modelo' };
+    titulo: 'Título', area: 'Área', data: 'Data', preco: 'Preço', dano: 'Dano', protecao: 'Proteção', defesa: 'Defesa', propriedades: 'Propriedades', peso: 'Peso (kg)', cargas: 'Cargas', pronto: 'Modelo' };
   const curto = (v, n) => { const t = Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? rotuloItem('', x) : x)).join(', ') : (v && typeof v === 'object' ? JSON.stringify(v) : mostrar(v)); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   function difItem(a, b) {
     if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return [];
     const out = [];
     new Set(Object.keys(a).concat(Object.keys(b))).forEach((k) => {
-      if (k === 'id' || igual(a[k], b[k])) return;
+      if (k === 'id' || k === 'guardado' || igual(a[k], b[k])) return;
       const nome = SUBNOMES[k] || k;
       const longo = typeof (a[k] || b[k]) === 'string' && String(a[k] || '').length + String(b[k] || '').length > 70;
       out.push(longo ? `${nome}: "${curto(a[k], 45)}" → "${curto(b[k], 45)}"` : `${nome}: ${curto(a[k], 40)} → ${curto(b[k], 40)}`);
