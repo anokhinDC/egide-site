@@ -709,7 +709,8 @@
    * Construção
    * ===================================================================== */
   function renderConstrucao(el, f, c, editar) {
-    const passo = st.passo[f.id] || 'conceito';
+    // Passo desconhecido volta para o primeiro: sem isto a tela quebrava e os botões paravam.
+    const passo = PASSOS.some((p) => p.key === st.passo[f.id]) ? st.passo[f.id] : 'conceito';
     const avisosPorPasso = {};
     c.avisos.forEach((a) => { if (!a.leve) avisosPorPasso[a.passo] = (avisosPorPasso[a.passo] || 0) + 1; });
     const somaAttr = LD.ATRIBUTOS.reduce((s, a) => s + num(f.atributos[a.key]), 0);
@@ -914,19 +915,32 @@
     });
     const zerar = el.querySelector('[data-pot-zerar]');
     if (zerar) zerar.addEventListener('click', () => {
-      if (!LD.ui.confirmar('Zerar a Rolagem de Potencial desta ficha E o registro da dona? Ela poderá rolar de novo (até 2 vezes) e a Fé no Destino volta. Use também para liberar a rolagem de outro personagem.')) return;
+      if (!LD.ui.confirmar('Liberar nova rolagem de Potencial? O resultado desta ficha e o registro da pessoa são apagados. Ela poderá rolar de novo (até 2 vezes) e a Fé no Destino volta.' + (f.aprovada ? ' Esta ficha está aprovada: tire a aprovação para a pessoa conseguir rolar.' : ''))) return;
       LD.store.acao('Mestragem zerou a Rolagem de Potencial');
       const x = ficha(f.id); x.potencial = { resultado: '', rolagens: 1 }; x.feNoDestino = true;
-      LD.store.salvarPotencial(x, 'apagar').then(() => { livros[f.ownerId] = null; });
+      LD.store.salvarPotencial(x, 'apagar').then(() => { livros[f.ownerId] = null; LD.ui.toast('Nova rolagem de Potencial liberada.'); LD.app.render(); }).catch(() => {});
     });
   }
 
   // Livro de rolagens de cada pessoa (egide_potencial/{uid}), lido uma vez e guardado aqui.
   const livros = {};
+  const livrosVistos = {};
   function livroDe(f) {
     const dono = f.ownerId;
     if (!dono || LD.store.state.local) return null;
-    if (dono in livros) return livros[dono];
+    if (dono in livros) {
+      // Ficha sem rolagem, mas com registro guardado: a mestragem pode ter liberado outra. Confere uma vez por mudança da ficha.
+      const visto = `${f.id}:${f.updatedAt || 0}`;
+      if (livros[dono] && !((f.potencial || {}).dados || []).length && livrosVistos[dono] !== visto) {
+        livrosVistos[dono] = visto;
+        const antes = livros[dono];
+        LD.store.livroPotencial(dono).then((L) => {
+          if (livros[dono] !== antes || JSON.stringify(L) === JSON.stringify(antes)) return;
+          livros[dono] = L; if (LD.app && LD.app.render) LD.app.render();
+        }).catch(() => {});
+      }
+      return livros[dono];
+    }
     livros[dono] = undefined;
     LD.store.livroPotencial(dono).then((L) => { livros[dono] = L; if (LD.app && LD.app.render) LD.app.render(); })
       .catch(() => { livros[dono] = null; });
@@ -989,10 +1003,10 @@
     else if (!dados.length) acoes = '<button class="btn-primary" data-pot-rolar>🎲 Rolar o Potencial (1d100)</button><p class="muted small">Cada pessoa rola no máximo 2 vezes, mesmo apagando a ficha e criando outra. Ficar com a primeira dá Fé no Destino (+' + LD.FE_NO_DESTINO + ' PT). Rolar de novo é abrir mão dela para sempre, e a segunda vale mesmo se for pior.</p>';
     else if (dados.length === 1 && !p.fechado) acoes = '<div class="btn-row"><button class="btn-primary" data-pot-ficar>Ficar com este (Fé no Destino +' + LD.FE_NO_DESTINO + ' PT)</button><button class="btn" data-pot-abrir>Abrir mão e rolar de novo</button></div>';
     else acoes = `<p class="small">${p.abriuMao ? '<b>Rolagem final.</b> Fé no Destino perdida para sempre.' : '<b>Rolagem final.</b> Fé no Destino: +' + LD.FE_NO_DESTINO + ' PT.'}</p>`;
-    const doMestre = mestre ? `<details class="more"><summary>Mestragem</summary><div class="row">
+    const doMestre = mestre ? `<details class="more"><summary>Mestragem: corrigir à mão</summary><div class="row">
         ${field('Resultado (só a mestragem)', input('potencial.resultado', p.resultado, 'type="number" min="1" max="100"'), 'Para corrigir à mão.')}
       </div>${checkbox('feNoDestino', f.feNoDestino && !p.abriuMao, 'Fé no Destino (+' + LD.FE_NO_DESTINO + ' PT)', '')}
-      <button class="btn plain" data-pot-zerar>Zerar as rolagens (ficha e registro da dona)</button></details>` : '';
+      </details><div class="btn-row"><button class="btn" data-pot-zerar>🎲 Mestragem: liberar nova rolagem</button></div>` : '';
     return `<div class="row"><div class="pot-out">${saida}${historico}</div></div>${acoes}${doMestre}`;
   }
 

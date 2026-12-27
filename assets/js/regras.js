@@ -1218,7 +1218,7 @@
     const out = [];
     const origem = LD.byKey(ORIGENS, f.origem);
     if (!origem) out.push({ passo: 'origem', msg: 'Escolha uma Origem.' });
-    if (origem && origem.rola && c.pot.pendente) out.push({ passo: 'potencial', msg: 'Role o Potencial aqui no site, no passo Origem e Potencial.' });
+    if (origem && origem.rola && c.pot.pendente) out.push({ passo: 'origem', msg: 'Role o Potencial aqui no site, no passo Origem e Potencial.' });
     // Atributos
     const pts = f.atributos || {};
     const soma = ATRIBUTOS.reduce((s, a) => s + num(pts[a.key]), 0);
