@@ -33,7 +33,7 @@
 
   // Peso guardado junto com o item: da Loja ou do catálogo. Sem nenhum dos dois, a ficha estima pela categoria.
   function pesoDe(item) {
-    const b = R.pesoBase({ itemId: item.id, cat: item.cat, peso: item.peso });
+    const b = R.pesoBase({ itemId: item.id, nome: item.nome, cat: item.cat, peso: item.peso });
     // Peso igual ao do catálogo não é copiado: se a tabela mudar, a ficha acompanha.
     return b.estimado || b.peso === (LD.PESOS || {})[item.id] ? {} : { peso: b.peso, pesoCargas: b.por };
   }
@@ -95,7 +95,7 @@
           ${field('Categoria', select('cat', LD.CATEGORIAS.map((x) => ({ key: x.key, nome: x.nome })), it.cat))}
           ${field('Preço (US$)', `<input name="preco" type="number" min="0" step="10" value="${esc(it.preco || 0)}">`)}
           ${field('Cargas', `<input name="cargas" type="number" min="0" max="20" value="${esc(it.cargas || '')}">`)}
-          ${field('Peso (kg)', `<input name="peso" type="number" min="0" max="500" step="0.05" value="${novo ? '' : R.pesoBase({ itemId: it.id, cat: it.cat, peso: it.peso }).peso}" placeholder="vazio: estimado">`)}
+          ${field('Peso (kg)', `<input name="peso" type="number" min="0" max="500" step="0.05" value="${novo ? '' : R.pesoBase({ itemId: it.id, nome: it.nome, cat: it.cat, peso: it.peso }).peso}" placeholder="vazio: estimado">`)}
         </div>
         <div class="row">
           ${field('Perícia (armas)', select('pericia', [{ key: '', nome: '—' }, { key: 'luta', nome: 'Luta' }, { key: 'pesadas', nome: 'Armas Pesadas' }, { key: 'laminas', nome: 'Lâminas' }, { key: 'arremesso', nome: 'Arremesso' }, { key: 'pontaria', nome: 'Pontaria' }], it.pericia || ''))}
@@ -158,7 +158,7 @@
     const venda = todos.filter((i) => !i.especial && casa(i));
     const especiais = mestre ? todos.filter((i) => i.especial && casa(i)).sort(ordem) : [];
     const cats = LD.CATEGORIAS.filter((x) => x.key !== 'especial');
-    const pesoTxt = (i) => { if (i.cat === 'servico' || i.cat === 'veiculo') return ''; const p = i.kit ? num((LD.PESO_KIT || {})[i.kit]) : R.pesoBase({ itemId: i.id, cat: i.cat, peso: i.peso }).peso; return p ? `Peso ${R.kg(p)}` : ''; };
+    const pesoTxt = (i) => { if (i.cat === 'servico' || i.cat === 'veiculo') return ''; const p = i.kit ? num((LD.PESO_KIT || {})[i.kit]) : R.pesoBase({ itemId: i.id, nome: i.nome, cat: i.cat, peso: i.peso }).peso; return p ? `Peso ${R.kg(p)}` : ''; };
     const card = (i) => {
       const s = situacao(i, f, c);
       const stats = [i.dano ? `Dano ${i.dano}` : '', i.potencia ? `Potência ${i.potencia}` : '', i.protecao ? `Proteção ${i.protecao}` : '', i.defesa ? `Defesa ${sinal(num(i.defesa))}` : '', pesoTxt(i), i.cargas ? `${i.cargas} carga${i.cargas > 1 ? 's' : ''}` : ''].filter(Boolean);

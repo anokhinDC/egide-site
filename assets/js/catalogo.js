@@ -187,6 +187,7 @@
   LD.PESOS = Object.fromEntries(Object.entries(PESOS).map(([k, v]) => ['it_' + k, v]));
   LD.PESOS_ANTIGOS = Object.fromEntries(Object.entries(PESOS_ANTIGOS).map(([k, v]) => ['it_' + k, v]));
   LD.PESO_CATEGORIA = { arma: 1, protecao: 2, kit: 0.2, municao: 0.6, gadget: 0.3, especial: 0.2, adulto: 0.1, veiculo: 0, servico: 0 };
+  LD.PESO_NOMES = [[/\bplugs?\b/i, 0.1], [/\b(dildo|consolo)s?\b/i, 0.2]];
   LD.PESO_KIT = { cura: 0.3, energia: 0.1, reerguer: 0.3, contencao: 0.8 };
   // Aparelhos: gastar a carga não deixa mais leve.
   LD.PESO_FIXO = ['it_taser', 'it_clonador', 'it_interferidor'];

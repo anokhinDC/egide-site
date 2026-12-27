@@ -636,6 +636,11 @@
   const kg = (n) => (Math.round(num(n) * 100) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' kg';
   const temPeso = (v) => v !== undefined && v !== null && v !== '' && isFinite(Number(v));
   const naMochila = (i) => !['veiculo', 'servico'].includes(i.cat);
+  // Sem peso definido: alguns itens se reconhecem pelo nome; o resto usa a média da categoria.
+  function pesoPeloNome(i) {
+    const achou = (LD.PESO_NOMES || []).find(([re]) => re.test(i.nome || ''));
+    return achou ? achou[1] : (LD.PESO_CATEGORIA || {})[i.cat];
+  }
   // De onde vem o peso: a própria entrada, a Loja, o catálogo ou a média da categoria (estimado).
   function pesoBase(i) {
     const doc = (i.itemId && LD.store && LD.store.get('itens', i.itemId)) || {};
@@ -643,10 +648,11 @@
     const seed = (i.itemId && LD.seed && LD.byKey && LD.seed.itens.find((x) => x.id === i.itemId)) || {};
     const velho = (LD.PESOS_ANTIGOS || {})[i.itemId];
     const peso = [i.peso, doc.peso].filter((v) => velho === undefined || Number(v) !== velho).concat(cat[i.itemId]).find(temPeso);
-    // "por": quantas cargas tem uma compra. Só vale para o que se gasta (munição, granadas, bandagens).
-    const gasta = i.itemId && i.cat !== 'especial' && !(LD.PESO_FIXO || []).includes(i.itemId);
+    // "por": quantas cargas tem uma compra. Só vale para o que se gasta no catálogo (granadas, bandagens) e para munição.
+    // Em item criado à parte, carga é uso, não unidade: o peso é um só, com 1 ou com 14 cargas.
+    const gasta = i.itemId && (num(seed.cargas) > 0 || i.cat === 'municao') && i.cat !== 'especial' && !(LD.PESO_FIXO || []).includes(i.itemId);
     const por = gasta ? num(i.pesoCargas) || num(doc.cargas) || num(seed.cargas) : 0;
-    return { peso: Math.max(0, num(peso === undefined ? (LD.PESO_CATEGORIA || {})[i.cat] : peso)), por, estimado: peso === undefined };
+    return { peso: Math.max(0, num(peso === undefined ? pesoPeloNome(i) : peso)), por, estimado: peso === undefined };
   }
   function pesoItem(i) {
     if (!naMochila(i)) return 0;
