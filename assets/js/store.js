@@ -119,6 +119,23 @@
       }
     ));
   }
+  // Histórico de uma ficha só. A lista geral traz 60 linhas de todas as fichas juntas, e a mesa cheia gasta isso em horas.
+  // Sem orderBy: com o where, ele pediria um índice novo no Firestore. A ordem é feita na tela.
+  const historicos = {};
+  function historico(fichaId) {
+    if (!historicos[fichaId]) {
+      const h = historicos[fichaId] = { lista: [], pedido: false };
+      if (state.db && state.user) {
+        h.pedido = true;
+        state.db.collection(COLECOES.alteracoes).where('fichaId', '==', fichaId).get()
+          .then((snap) => { h.lista = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id })); emit(); })
+          .catch((e) => { console.warn('Histórico da ficha', e); });
+      } else if (!state.local) delete historicos[fichaId];
+    }
+    const juntos = new Map(((historicos[fichaId] || {}).lista || []).map((x) => [x.id, x]));
+    state.data.alteracoes.forEach((x) => { if (x.fichaId === fichaId) juntos.set(x.id, x); });
+    return [...juntos.values()].sort((x, y) => y.quando - x.quando);
+  }
   // Base de cada ficha: a última versão que veio do servidor. Ao salvar, só vão os campos que mudaram em
   // relação a ela. Assim uma aba aberta há dias (ou um celular que dormiu) não regrava por cima o que o bot
   // ou a mestragem gravaram nesse meio-tempo (ex.: o treino do Quasar de 02/12, apagado por uma aba velha).
@@ -561,7 +578,7 @@
   }
 
   LD.store = {
-    livroPotencial, salvarPotencial, obsAbrirObras, obsAcao, obsDoar, obsMestre,
+    historico, livroPotencial, salvarPotencial, obsAbrirObras, obsAcao, obsDoar, obsMestre,
     state, init, save, remove, login, logout, isMaster, canEdit, semear, semearFaltantes, exportar, importar, newId: id, uid, userName, acao, statusPrivado,
     on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     get: (col, itemId) => state.data[col].find((x) => x.id === itemId)

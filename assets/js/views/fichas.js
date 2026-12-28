@@ -1719,7 +1719,7 @@
   }
 
   function renderAlteracoes(el, f) {
-    const lista = (LD.store.list('alteracoes') || []).filter((a) => a.fichaId === f.id).sort((a, b) => b.quando - a.quando);
+    const lista = LD.store.historico(f.id);
     el.innerHTML = lista.length ? `<div class="alt-list">${lista.map((a) => linhaAlteracao(a)).join('')}</div>` : '<p class="muted">Nenhuma alteração registrada ainda.</p>';
   }
 
