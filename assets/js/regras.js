@@ -751,7 +751,7 @@
   }
   // Evento do Ato 2: Loja com 40% de desconto e treinos com Vantagem. Liga e desliga sozinho (horário de Brasília).
   // O bot tem as mesmas datas (rpg/egide_site.py, EVENTO_INICIO e EVENTO_FIM). Mude os dois juntos.
-  const EVENTO = { inicio: Date.parse('2027-01-04T00:00:00-03:00'), fim: Date.parse('2027-01-11T00:00:00-03:00'), desconto: 0.4 };
+  const EVENTO = { inicio: Date.parse('2026-12-29T18:00:00-03:00'), fim: Date.parse('2027-01-06T00:00:00-03:00'), desconto: 0.4 };
   function eventoAtivo(agora) { agora = agora || Date.now(); return agora >= EVENTO.inicio && agora < EVENTO.fim; }
   function precoLoja(item, agora) { const p = num(item.preco); return eventoAtivo(agora) ? Math.round(p * (1 - EVENTO.desconto)) : p; }
   const fmtUS = (v) => 'US$ ' + Math.round(num(v)).toLocaleString('pt-BR');

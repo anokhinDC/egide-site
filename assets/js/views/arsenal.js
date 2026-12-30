@@ -190,7 +190,7 @@
           ${f.aprovada ? `<span class="tag ${f.novaEgide ? 'ok' : ''}">${f.novaEgide ? 'Nova Égide: Observatório grátis' : 'Fora da Nova Égide'}</span>` : '<span class="tag warn">Ficha não aprovada: ainda não compra</span>'}
           <a class="btn plain" href="#/ficha/${esc(f.id)}">Abrir a ficha</a>` : ''}
       </div>` : '<div class="empty small-empty">Crie uma ficha para comprar. <a href="#/fichas">Fichas</a></div>'}
-      ${R.eventoAtivo() ? '<p><span class="tag gold">Ato 2: 40% de desconto em toda a Loja até domingo, 10/01</span></p>' : ''}
+      ${R.eventoAtivo() ? '<p><span class="tag gold">Ato 2: 40% de desconto em toda a Loja até terça, 05/01, às 23h59</span></p>' : ''}
       <div class="toolbar">
         <div class="search"><span>⌕</span><input data-busca placeholder="Procurar" value="${esc(st.busca)}"></div>
         <div class="chips"><button class="chip ${!st.cat ? 'on' : ''}" data-cat="">Tudo</button>${cats.map((x) => `<button class="chip ${st.cat === x.key ? 'on' : ''}" data-cat="${x.key}">${esc(x.nome)}</button>`).join('')}</div>
