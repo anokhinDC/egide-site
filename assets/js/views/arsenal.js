@@ -21,7 +21,7 @@
   const limiteObs = () => R.limiteArsenalObs();
   // Como esta ficha consegue este item.
   function situacao(item, f, c) {
-    const preco = num(item.preco);
+    const preco = R.precoLoja(item);
     if (item.especial) return { k: 'especial', txt: 'Só a mestragem dá', cls: 'warn' };
     if (!f) return { k: 'sem', txt: R.fmtUS(preco), cls: '' };
     if (!f.aprovada) return { k: 'pendente', txt: 'Ficha não aprovada', cls: 'warn' };
@@ -79,7 +79,7 @@
     if (!f) return;
     const c = R.calc(f);
     const s = situacao(item, f, c);
-    const preco = num(item.preco);
+    const preco = R.precoLoja(item);
     if (s.k === 'gratis') return entregar(fichaId, item, 'observatorio', 'Arsenal do Observatório');
     if (s.k === 'paga') return entregar(fichaId, item, 'compra', `pago ${R.fmtUS(preco)}`, preco);
     LD.ui.toast(s.k === 'especial' ? 'Só a mestragem dá este item.' : s.k === 'pendente' ? 'A ficha precisa ser aprovada antes de comprar.' : `Saldo insuficiente: ${s.txt}.`, 'erro');
@@ -164,11 +164,11 @@
       const stats = [i.dano ? `Dano ${i.dano}` : '', i.potencia ? `Potência ${i.potencia}` : '', i.protecao ? `Proteção ${i.protecao}` : '', i.defesa ? `Defesa ${sinal(num(i.defesa))}` : '', pesoTxt(i), i.cargas ? `${i.cargas} carga${i.cargas > 1 ? 's' : ''}` : ''].filter(Boolean);
       return `<article class="card item ${s.k}">
           <div class="card-title">${esc(i.nome)}</div>
-          <div class="card-meta"><span class="preco">${i.especial ? '—' : esc(R.fmtUS(i.preco))}</span><span class="tag ${s.cls}">${esc(s.txt)}</span></div>
+          <div class="card-meta"><span class="preco">${i.especial ? '—' : `${R.precoLoja(i) < num(i.preco) ? `<s class="muted small">${esc(R.fmtUS(i.preco))}</s> ` : ''}${esc(R.fmtUS(R.precoLoja(i)))}`}</span><span class="tag ${s.cls}">${esc(s.txt)}</span></div>
           ${stats.length || i.propriedades ? `<details class="more"><summary>Detalhes</summary>${stats.length ? `<div class="small"><b>${stats.map(esc).join(' · ')}</b></div>` : ''}<div class="small">${esc(i.propriedades || '')}</div></details>` : ''}
           <div class="buy-row">
             ${f && s.k === 'gratis' ? `<button class="btn" data-comprar="${esc(i.id)}">Pegar</button>` : ''}
-            ${f && s.k === 'paga' ? `<button class="btn" data-comprar="${esc(i.id)}">Comprar (${esc(R.fmtUS(i.preco))})</button>` : ''}
+            ${f && s.k === 'paga' ? `<button class="btn" data-comprar="${esc(i.id)}">Comprar (${esc(R.fmtUS(R.precoLoja(i)))})</button>` : ''}
             ${mestre ? `<button class="btn plain" data-dar="${esc(i.id)}">Dar</button><button class="btn plain" data-edit="${esc(i.id)}">Editar</button>` : ''}
           </div>
         </article>`;
@@ -190,6 +190,7 @@
           ${f.aprovada ? `<span class="tag ${f.novaEgide ? 'ok' : ''}">${f.novaEgide ? 'Nova Égide: Observatório grátis' : 'Fora da Nova Égide'}</span>` : '<span class="tag warn">Ficha não aprovada: ainda não compra</span>'}
           <a class="btn plain" href="#/ficha/${esc(f.id)}">Abrir a ficha</a>` : ''}
       </div>` : '<div class="empty small-empty">Crie uma ficha para comprar. <a href="#/fichas">Fichas</a></div>'}
+      ${R.eventoAtivo() ? '<p><span class="tag gold">Ato 2: 40% de desconto em toda a Loja até terça, 05/01, às 23h59</span></p>' : ''}
       <div class="toolbar">
         <div class="search"><span>⌕</span><input data-busca placeholder="Procurar" value="${esc(st.busca)}"></div>
         <div class="chips"><button class="chip ${!st.cat ? 'on' : ''}" data-cat="">Tudo</button>${cats.map((x) => `<button class="chip ${st.cat === x.key ? 'on' : ''}" data-cat="${x.key}">${esc(x.nome)}</button>`).join('')}</div>

@@ -749,6 +749,11 @@
     x.extrato = (x.extrato || []).concat({ quando: Date.now(), valor: g * n, motivo: n > 1 ? `${motivo} de ${n} semanas` : `${motivo} da semana` }).slice(-80);
     return n;
   }
+  // Evento do Ato 2: Loja com 40% de desconto e treinos com Vantagem. Liga e desliga sozinho (horário de Brasília).
+  // O bot tem as mesmas datas (rpg/egide_site.py, EVENTO_INICIO e EVENTO_FIM). Mude os dois juntos.
+  const EVENTO = { inicio: Date.parse('2026-12-29T18:00:00-03:00'), fim: Date.parse('2027-01-06T00:00:00-03:00'), desconto: 0.4 };
+  function eventoAtivo(agora) { agora = agora || Date.now(); return agora >= EVENTO.inicio && agora < EVENTO.fim; }
+  function precoLoja(item, agora) { const p = num(item.preco); return eventoAtivo(agora) ? Math.round(p * (1 - EVENTO.desconto)) : p; }
   const fmtUS = (v) => 'US$ ' + Math.round(num(v)).toLocaleString('pt-BR');
   function semanaAtual(d) {
     d = d || new Date();
@@ -1322,5 +1327,5 @@
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.REP_LADO = REP_LADO; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
-  LD.rules = { levando, equipar, pesoItem, pesoBase, cargaDe, kg, naMochila, SOBRECARGA, boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
+  LD.rules = { levando, equipar, pesoItem, pesoBase, cargaDe, kg, naMochila, SOBRECARGA, boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, EVENTO, eventoAtivo, precoLoja, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
 })();
