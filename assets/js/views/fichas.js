@@ -1320,7 +1320,7 @@
           ${field('Onde', select('t_lugar', LD.LUGARES_TREINO.map((l) => ({ key: l.key, nome: l.nome + (l.obs && !R.obsConsertado(l.obs) ? ' (em obras, sem +2)' : l.key && (R.valeTreino(l.areas, form.area) || R.valeTreino(l.areas, b.area.pericia)) ? ' (+2)' : '') })), form.lugar))}
         </div>
         <div class="row">
-          ${field('d20 do chat', '<input type="number" min="1" max="20" name="t_d20" value="' + esc(form.d20) + '" placeholder="vazio: o site rola">')}
+          ${field('d20 do chat', '<input type="number" min="1" max="20" name="t_d20" value="' + esc(form.d20) + '" placeholder="vazio: o site rola">', R.eventoAtivo() ? 'Semana com Vantagem: anote o melhor de 2d20.' : '')}
           ${field('Link da cena', '<input name="t_nota" value="' + esc(form.nota) + '" placeholder="link da mensagem no Discord">')}
         </div>
         <div class="treino-rolar">
@@ -1363,7 +1363,7 @@
       const bb = R.bonusTreino(fx, form.area, form.lugar); const pp = penalidade(fx, 'tudo');
       const bonus = bb.total + pp.p;
       let natural = R.clamp(Math.floor(num(form.d20)), 0, 20); let dados;
-      if (natural >= 1) { dados = [natural]; } else { const r = LD.ui.rolarTeste(`${titulo(fx)} · Treino de ${bb.area.nome} (${it.nome})`, bonus, { modo: 'normal', cd: it.cd }); natural = r.natural; dados = r.dados; }
+      if (natural >= 1) { dados = [natural]; } else { const r = LD.ui.rolarTeste(`${titulo(fx)} · Treino de ${bb.area.nome} (${it.nome})`, bonus, { modo: R.eventoAtivo() ? 'vantagem' : 'normal', cd: it.cd }); natural = r.natural; dados = r.dados; }
       let entrada; const nota = form.nota.trim();
       form.d20 = ''; form.nota = '';
       mudar(f.id, (x) => { entrada = R.aplicarTreino(x, { area: form.area, intensidade: form.intensidade, lugar: form.lugar, cena: nota, natural, dados, total: natural + bonus }); });
