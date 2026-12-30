@@ -793,6 +793,7 @@
     { key: 'academia', nome: 'Academia do Porto (Vésper)', areas: ['luta', 'guarda', 'atletismo', 'intimidacao', 'agarrar', 'malandragem'] },
     { key: 'clinica', nome: 'Clínica de Rua (Vésper)', areas: ['medicina'] },
     { key: 'quartel', nome: 'Quartel dos Registrados (Lúmen)', areas: [TUDO] },
+    { key: 'sede_dame', nome: 'Sede do DAME (Lúmen)', areas: [TUDO] },
     { key: 'patio', nome: 'Pátio de Armas (Hespéria)', areas: [TUDO] },
     { key: 'forja', nome: 'Forja dos Vigias (Hespéria)', areas: ['pesadas', 'laminas', 'arremesso', 'guarda', 'tecnologia'] }
   ];
