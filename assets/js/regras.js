@@ -517,9 +517,9 @@
     if (key === 'pontaria' && hasTraco(f, 'treino_militar')) g += 1;
     return clamp(g, 0, 6);
   }
-  // Campanha: Reputação em dois eixos (17/12), Patrulhas (a cada 3, +1 PT), Vínculos, Contatos, Pistas, Consequências, Missões.
-  // Povo (vertical): −100 supervilão … +100 o ápice de herói da cidade.
-  // Lado (horizontal): −100 alinhado à Kael … +100 alinhado ao Governo (DAME/EFI). 0 = independente.
+  // Campanha: Reputação (17/12; Governo e Kael separados em 31/12), Patrulhas (a cada 3, +1 PT), Vínculos, Contatos, Pistas, Consequências, Missões.
+  // Povo (barra à parte): −100 supervilão … +100 o ápice de herói da cidade.
+  // Mapa: Governo no eixo Y e Kael no eixo X, os dois de −100 (inimigo) a +100 (aliado), independentes um do outro.
   // Ficha no governo: 0 a 100, quanto o governo sabe da pessoa (bom ou ruim).
   const REPUTACAO = [
     { v: -3, min: -100, max: -76, nome: 'Ameaça', efeito: 'O DAME caça. Civis fogem. A polícia atira primeiro.' },
@@ -530,12 +530,19 @@
     { v: 2, min: 41, max: 75, nome: 'Herói', efeito: 'Portas se abrem. Os Registrados respeitam.' },
     { v: 3, min: 76, max: 100, nome: 'Ícone', efeito: 'A multidão segue. Uma vez por Edição, a cidade faz algo a pedido do herói.' }
   ];
-  const REP_LADO = [
-    { min: -100, max: -61, nome: 'Ativo da Kael', efeito: 'A Kael abre portas e cobra favores. O Governo te trata como peça da empresa.' },
-    { min: -60, max: -21, nome: 'Simpático à Kael', efeito: 'A Kael te conhece pelo nome e prefere você vivo.' },
-    { min: -20, max: 20, nome: 'Independente', efeito: 'Nenhum dos dois conta com você.' },
-    { min: 21, max: 60, nome: 'Cooperativo', efeito: 'O Governo atende o seu telefone. A Kael desconfia.' },
-    { min: 61, max: 100, nome: 'Homem do Governo', efeito: 'O DAME e o EFI te chamam primeiro. A Kael te trata como inimigo.' }
+  const REP_GOVERNO = [
+    { min: -100, max: -61, nome: 'Inimigo do Estado', efeito: 'O DAME manda equipe, não carta. Quem te ajuda também vira alvo.' },
+    { min: -60, max: -21, nome: 'Procurado', efeito: 'Há mandado com a sua descrição. Agente que te vê chama reforço.' },
+    { min: -20, max: 20, nome: 'Neutro', efeito: 'O Governo não conta com você, nem contra você.' },
+    { min: 21, max: 60, nome: 'Cooperativo', efeito: 'O Governo atende o seu telefone.' },
+    { min: 61, max: 100, nome: 'Homem do Governo', efeito: 'O DAME e o EFI te chamam primeiro.' }
+  ];
+  const REP_KAEL = [
+    { min: -100, max: -61, nome: 'Alvo da Kael', efeito: 'A Kael paga caro para você sumir.' },
+    { min: -60, max: -21, nome: 'Prejuízo', efeito: 'A Kael sabe quanto você custou e quer cobrar.' },
+    { min: -20, max: 20, nome: 'Fora da planilha', efeito: 'A Kael não te trata como aliado nem como problema.' },
+    { min: 21, max: 60, nome: 'Simpático à Kael', efeito: 'A Kael te conhece pelo nome e prefere você vivo.' },
+    { min: 61, max: 100, nome: 'Ativo da Kael', efeito: 'A Kael abre portas e cobra favores.' }
   ];
   const REP_FICHA = [
     { min: 0, max: 0, nome: 'Sem ficha', efeito: 'O governo não sabe que você existe.' },
@@ -548,13 +555,17 @@
   const VINCULOS = ['Estranho', 'Conhecido', 'Próximo', 'Íntimo'];
   function campanhaDe(f) {
     const c = f.campanha || {};
-    // A reputação mora em campanha.reputacao: número antigo (−3 a +3) ou o mapa novo { povo, lado, ficha }.
+    // A reputação mora em campanha.reputacao: número antigo (−3 a +3) ou o mapa { povo, governo, kael, ficha }.
+    // Ficha de antes de 31/12 tem um eixo só, `lado` (− Kael, + Governo): positivo vira Governo, negativo vira Kael.
     // (O mapa campanha só aceita 7 chaves nas regras do Firestore, então não dá para criar outra.)
     const r2 = (c.reputacao && typeof c.reputacao === 'object') ? c.reputacao : null;
     const antigo = r2 ? 0 : clamp(Math.floor(num(c.reputacao)), -3, 3);
+    const lado = r2 ? num(r2.lado) : 0;
+    const eixo = (k, velho) => clamp(Math.round(r2 && r2[k] !== undefined ? num(r2[k]) : Math.max(0, velho)), -100, 100);
     const rep2 = {
       povo: clamp(Math.round(r2 ? num(r2.povo) : antigo * 25), -100, 100),
-      lado: clamp(Math.round(r2 ? num(r2.lado) : 0), -100, 100),
+      governo: eixo('governo', lado),
+      kael: eixo('kael', -lado),
       ficha: clamp(Math.round(r2 ? num(r2.ficha) : 0), 0, 100)
     };
     return { reputacao: rep2, rep2, patrulhas: Math.max(0, Math.floor(num(c.patrulhas))),
@@ -565,8 +576,8 @@
     const k = campanhaDe(f);
     const povo = clamp(k.rep2.povo + (hasTraco(f, 'heroi_do_povo') ? 15 : 0) - (hasTraco(f, 'fama_ruim') ? 15 : 0), -100, 100);
     const t = faixa(REPUTACAO, povo);
-    return Object.assign({}, t, { valor: t.v, povo, povoAnotado: k.rep2.povo, lado: k.rep2.lado, ficha: k.rep2.ficha,
-      ladoFaixa: faixa(REP_LADO, k.rep2.lado), fichaFaixa: faixa(REP_FICHA, k.rep2.ficha) });
+    return Object.assign({}, t, { valor: t.v, povo, povoAnotado: k.rep2.povo, governo: k.rep2.governo, kael: k.rep2.kael, ficha: k.rep2.ficha,
+      governoFaixa: faixa(REP_GOVERNO, k.rep2.governo), kaelFaixa: faixa(REP_KAEL, k.rep2.kael), fichaFaixa: faixa(REP_FICHA, k.rep2.ficha) });
   }
   const ptDePatrulhas = (f) => Math.floor(campanhaDe(f).patrulhas / 3);
 
@@ -1327,6 +1338,6 @@
   LD.DINHEIRO_PARTIDA = DINHEIRO_PARTIDA; LD.SALARIOS = SALARIOS;
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
-  LD.REPUTACAO = REPUTACAO; LD.REP_LADO = REP_LADO; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
+  LD.REPUTACAO = REPUTACAO; LD.REP_GOVERNO = REP_GOVERNO; LD.REP_KAEL = REP_KAEL; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
   LD.rules = { levando, equipar, pesoItem, pesoBase, cargaDe, kg, naMochila, SOBRECARGA, boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, EVENTO, eventoAtivo, precoLoja, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
 })();

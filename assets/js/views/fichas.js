@@ -1618,10 +1618,10 @@
     { key: 'pistas', nome: 'Pistas', vazio: 'Nenhuma pista ainda.', campos: [['titulo', 'Pista', 'Fábrica 7'], ['texto', 'O que se sabe', 'A caixa saiu de barco pelo píer da Kael.']] },
     { key: 'consequencias', nome: 'Consequências', vazio: 'Nada pendente.', campos: [['titulo', 'O quê', 'Processo por roubo'], ['texto', 'Detalhe', 'Fiança de US$ 25.000 paga por "Amigo". Julgamento pendente.']] }
   ];
-  // Mapa de Reputação (17/12): Povo no eixo vertical, Governo ↔ Kael no horizontal, Ficha no governo à parte.
+  // Mapa de Reputação (31/12): Governo no eixo Y, Kael no eixo X. Povo e Ficha no governo à parte.
   function repMapa(f, rep, mestre) {
     const W = 260, H = 260, cx = W / 2, cy = H / 2, esc2 = (W / 2 - 18) / 100;
-    const x = cx + rep.lado * esc2, y = cy - rep.povo * esc2;
+    const x = cx + rep.kael * esc2, y = cy - rep.governo * esc2;
     const cor = rep.povo > 10 ? 'var(--ok, #3fae6a)' : rep.povo < -10 ? 'var(--bad, #d0473f)' : 'var(--gold, #c9a227)';
     const sinal2 = (v) => (v > 0 ? '+' : '') + v;
     const ctrl = (eixo, rot, val, min) => mestre ? `<div class="rep2-ctrl"><span class="caps">${rot}</span>
@@ -1635,21 +1635,24 @@
           <rect x="${cx - 10 * esc2}" y="${cy - 10 * esc2}" width="${20 * esc2}" height="${20 * esc2}" fill="currentColor" fill-opacity=".06"/>
           <line x1="${cx}" y1="12" x2="${cx}" y2="${H - 12}" stroke="currentColor" stroke-opacity=".35"/>
           <line x1="12" y1="${cy}" x2="${W - 12}" y2="${cy}" stroke="currentColor" stroke-opacity=".35"/>
-          <text x="${cx}" y="11" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">HERÓI · +100</text>
-          <text x="${cx}" y="${H - 3}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">SUPERVILÃO · −100</text>
-          <text x="6" y="${cy - 5}" font-size="10" fill="currentColor" opacity=".75">KAEL</text>
-          <text x="${W - 6}" y="${cy - 5}" text-anchor="end" font-size="10" fill="currentColor" opacity=".75">GOVERNO</text>
+          <text x="${cx}" y="11" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">GOVERNO · +100</text>
+          <text x="${cx}" y="${H - 3}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">GOVERNO · −100</text>
+          <text x="6" y="${cy - 5}" font-size="10" fill="currentColor" opacity=".75">KAEL −100</text>
+          <text x="${W - 6}" y="${cy - 5}" text-anchor="end" font-size="10" fill="currentColor" opacity=".75">KAEL +100</text>
           <circle cx="${x}" cy="${y}" r="${7 + rep.ficha / 20}" fill="${cor}" fill-opacity=".25"/>
-          <circle cx="${x}" cy="${y}" r="5" fill="${cor}" stroke="#fff" stroke-width="1.5"><title>Povo ${sinal2(rep.povo)} · Lado ${sinal2(rep.lado)}</title></circle>
+          <circle cx="${x}" cy="${y}" r="5" fill="${cor}" stroke="#fff" stroke-width="1.5"><title>Governo ${sinal2(rep.governo)} · Kael ${sinal2(rep.kael)}</title></circle>
         </svg>
         <div style="flex:1;min-width:220px;display:grid;gap:.7rem">
           <div class="tt-box rep rep-${rep.povo < -10 ? 'neg' : rep.povo > 10 ? 'pos' : 'zero'}"><span class="caps">Com o povo</span>
             <b>${sinal2(rep.povo)} <small>${esc(rep.nome)}</small></b><small class="muted">${esc(rep.efeito)}</small>
             ${rep.povo !== rep.povoAnotado ? `<small class="muted">Anotada ${sinal2(rep.povoAnotado)}, com os Traços ${sinal2(rep.povo)}.</small>` : ''}
             ${ctrl('povo', 'Povo', rep.povoAnotado, -100)}</div>
-          <div class="tt-box"><span class="caps">Governo ↔ Kael</span>
-            <b>${rep.lado === 0 ? '0' : (rep.lado > 0 ? 'Governo ' : 'Kael ') + Math.abs(rep.lado)} <small>${esc(rep.ladoFaixa.nome)}</small></b><small class="muted">${esc(rep.ladoFaixa.efeito)}</small>
-            ${ctrl('lado', 'Lado (− Kael · + Governo)', rep.lado, -100)}</div>
+          <div class="tt-box"><span class="caps">Com o Governo</span>
+            <b>${sinal2(rep.governo)} <small>${esc(rep.governoFaixa.nome)}</small></b><small class="muted">${esc(rep.governoFaixa.efeito)}</small>
+            ${ctrl('governo', 'Governo', rep.governo, -100)}</div>
+          <div class="tt-box"><span class="caps">Com a Kael</span>
+            <b>${sinal2(rep.kael)} <small>${esc(rep.kaelFaixa.nome)}</small></b><small class="muted">${esc(rep.kaelFaixa.efeito)}</small>
+            ${ctrl('kael', 'Kael', rep.kael, -100)}</div>
           <div class="tt-box"><span class="caps">Ficha no governo</span>
             <b>${rep.ficha} <small>${esc(rep.fichaFaixa.nome)}</small></b>
             <div style="height:6px;border-radius:3px;background:rgba(127,127,127,.25);margin:.3rem 0 0"><div style="height:6px;border-radius:3px;width:${rep.ficha}%;background:var(--gold, #c9a227)"></div></div>

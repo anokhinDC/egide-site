@@ -39,10 +39,11 @@ REAÇÕES  Esquivar 1d20 + AGI + Esquiva ≥ ataque → errou
       ['Iniciativa', '1d20 + AGI + Percepção'], ['Energia máxima', '4 + VIG (Arcanos: 4 + VON), +1 na Classe 1,7, 2,7 e 3,7'], ['Percepção passiva', '10 + VON + Percepção'], ['CD dos poderes', '10 + Grau'],
       ['Reflexos / Fortitude / Mente', 'AGI + Acrobacia / VIG + Resiliência / VON + Concentração'], ['Carga', '25 kg para todo mundo, somando os itens equipados e os Kits. Item desequipado fica para trás: não pesa e não pode ser usado'], ['Sobrecarregado (acima de 25 kg)', LD.rules.SOBRECARGA.texto]])],
     ['reputacao', 'Reputação', () => `
-      <p><b>Dois eixos e uma ficha.</b> A Reputação mostra o que a cidade pensa de você, e cada ficha tem o seu mapa na aba Campanha.</p>
-      ${tabela(['Eixo', 'Vai de', 'O que mede'], [['Povo (vertical)', '−100 a +100', 'De supervilão a o maior herói da cidade.'], ['Governo ↔ Kael (horizontal)', '−100 Kael · +100 Governo', 'Com quem você está alinhado. No meio, independente.'], ['Ficha no governo', '0 a 100', 'Quanto o governo sabe de você, bom ou ruim. Disfarce deixa o povo sem saber, mas o governo anota.']])}
+      <p><b>Um mapa, o Povo e uma ficha.</b> O mapa cruza o Governo e a Kael, e os dois andam separados: dá para ser inimigo dos dois. Cada herói tem o seu na aba Campanha.</p>
+      ${tabela(['Medida', 'Vai de', 'O que mede'], [['Governo (eixo Y)', '−100 a +100', 'De inimigo do Estado a homem do Governo.'], ['Kael (eixo X)', '−100 a +100', 'De alvo a ativo da empresa.'], ['Povo', '−100 a +100', 'De supervilão a o maior herói da cidade.'], ['Ficha no governo', '0 a 100', 'Quanto o governo sabe de você, bom ou ruim. Disfarce deixa o povo sem saber, mas o governo anota.']])}
       ${tabela(['Povo', 'Faixa', 'Efeito'], LD.REPUTACAO.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
-      ${tabela(['Governo ↔ Kael', 'Faixa', 'Efeito'], LD.REP_LADO.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
+      ${tabela(['Governo', 'Faixa', 'Efeito'], LD.REP_GOVERNO.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
+      ${tabela(['Kael', 'Faixa', 'Efeito'], LD.REP_KAEL.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
       ${tabela(['Ficha', 'Faixa', 'Efeito'], LD.REP_FICHA.map((r) => [r.min + ' a ' + r.max, r.nome, r.efeito]))}
       <p class="muted small">Herói do Povo dá +15 no Povo; Fama Ruim, −15. A mestragem move os valores depois de cada cena.</p>`],
     ['energia', 'Energia', () => `${tabela(['Gasto', 'Custo'], [['Intensificar (+2d6 no dano)', '1 por uso, até 3'], ['Técnica (única de cada personagem)', '4'], ['Suprema (a Técnica evoluída, Classe 2,7)', '5'], ['Manobra de Estilo', '2'], ['Façanha de Poder', '2'], ['Sustentar', '1 por rodada'], ['Feitiço', 'o Grau']])}
