@@ -115,7 +115,7 @@
       vantagem: 'Preparação: troca e melhora poderes entre edições. PP de Equipamento = 10 + INT × 3, +4 PT.', limite: 'Equipamento: pode ser roubado, quebrado e Desligado.' },
     { key: 'treinado', nome: 'Treinado', fonte: 'O corpo e a mente', rola: false,
       bonus: { fixo: ['AGI'], escolha: 1, opcoes: ['FOR', 'VIG', 'INT', 'VON', 'PRE'] }, protecaoFonte: 0,
-      vantagem: 'Ápice: Ler a Brecha como Ação Rápida, +14 PT, 4 de Determinação.', limite: 'Carne e osso: sem Proteção de Fonte e sem PP.' },
+      vantagem: 'Ápice: Ler a Brecha como Ação Rápida, +14 PT, 4 de Determinação.', limite: 'Carne e osso: sem Proteção de Fonte e 0 PP na criação. Os PP dos degraus só compram Talentos de Ápice ou equipamento (Falha Removível).' },
     { key: 'visitante', nome: 'Visitante', fonte: 'Outro mundo, outra dimensão', rola: true, somaRolagem: 15,
       bonus: { fixo: [], escolha: 1, opcoes: ['FOR', 'AGI', 'VIG', 'INT', 'VON', 'PRE'] }, protecaoFonte: 3,
       vantagem: 'Corpo de outro mundo: Proteção de Fonte (Classe × 3) e Classe alta.', limite: 'Fraqueza grave e Estranheza (−2 em Persuasão e Enganação com humanos).' }
@@ -439,8 +439,13 @@
   function degrau(f) { return clamp(Math.floor(num(f.ascensao, 0)), 0, DEGRAUS_CLASSE.length - 1) + 1; }
   // Classe do degrau (o que aparece na ficha). Treinados sobem degraus de Ápice.
   function classeDoDegrau(f) { return DEGRAUS_CLASSE[degrau(f) - 1]; }
-  // Classe que mede a força: Treinados ficam na escala humana (Classe 1).
+  // Classe que mede a força bruta (o que ergue, a escala dos Atributos): Treinados ficam na escala humana (Classe 1).
+  // A Potência e a Proteção mínima não usam esta conta: seguem o degrau, igual para todas as Origens (01/01/2027).
   function classe(f) { return f.origem === 'treinado' ? 1 : classeDoDegrau(f); }
+  // Talentos de Ápice: o que os PP de um Treinado compram. É o humano no limite, não superpoder.
+  // Fora da lista, só equipamento (Falha Removível).
+  const TALENTOS_APICE = ['atributo', 'sentidos', 'sentido', 'precognicao', 'movimento', 'mov_especial', 'adaptacao', 'defesa', 'armas_naturais', 'controle', 'suporte'];
+  function talentoDeApice(p) { return TALENTOS_APICE.includes(p.base) || (p.falhas || []).includes('removivel'); }
   function rotuloClasse(f) { return `${f.origem === 'treinado' ? 'Ápice' : 'Classe'} ${String(classeDoDegrau(f)).replace('.', ',')}`; }
   // Os marcos de cada ganho, em degraus (n = degrau 1..10).
   const MARCOS = { grau5: 3, atributo1: 4, grau6: 6, atributo2: 8, grau7: 9 };
@@ -1031,6 +1036,7 @@
   function calc(f) {
     const pot = potencial(f);
     const cls = classe(f);
+    const clsPot = classeDoDegrau(f);   // Potência e Proteção: o degrau, também para Treinados
     const nivel = degrau(f);
     const A = atributos(f);
     const treinado = f.origem === 'treinado';
@@ -1045,18 +1051,18 @@
     (f.poderes || []).forEach((p) => {
       const b = LD.byKey(PODERES, p.base);
       if (b && b.protecao && !b.sustentado && (!b.modos || (p.modo || 'protecao') === 'protecao')) {
-        const v = b.protecao(num(p.grau, 1), cls);
+        const v = b.protecao(num(p.grau, 1), clsPot);
         fontesProt.push(v); detalheProt.push(`${p.nome || b.nome} ${v}`);
       }
     });
     if (origem && origem.protecaoFonte) { const v = Math.round(cls * origem.protecaoFonte); fontesProt.push(v); detalheProt.push(`Fonte ${v}`); }
     equip.forEach((i) => { if (num(i.protecao) > 0) { fontesProt.push(num(i.protecao)); detalheProt.push(`${i.nome} ${num(i.protecao)}`); } });
-    const tetoProt = x5(cls) + 5;
+    const tetoProt = x5(clsPot) + 5;
     const protecaoPoder = Math.min(combinarProtecoes(fontesProt), tetoProt);
-    // O corpo aguenta a própria Classe: Proteção mínima = Potência da Classe (Treinados 5). Poder e armadura valem se forem maiores.
-    const protecaoClasse = f.origem === 'treinado' ? 5 : x5(cls);
+    // O corpo aguenta a própria Classe: Proteção mínima = Potência da Classe (Treinados: do Ápice). Poder e armadura valem se forem maiores.
+    const protecaoClasse = x5(clsPot);
     const protecao = Math.max(protecaoClasse, protecaoPoder);
-    if (protecaoPoder < protecaoClasse) detalheProt.unshift(`Classe ${protecaoClasse}`);
+    if (protecaoPoder < protecaoClasse) detalheProt.unshift(`${treinado ? 'Ápice' : 'Classe'} ${protecaoClasse}`);
 
     // Defesa
     const profDef = G('esquiva');
@@ -1089,10 +1095,10 @@
     const percepcaoPassiva = 10 + A.VON + pericia('percepcao') - (hasTraco(f, 'distraido') ? 3 : 0);
 
     // Potência
-    const potPoder = x5(cls);
+    const potPoder = x5(clsPot);
     const temForca = temPoder(f, ['forca']);
-    // Todo ataque soma a Potência da Classe (Treinados: 5, o limite humano).
-    const potGolpe = treinado ? 5 : x5(cls);
+    // Todo ataque soma a Potência do degrau. No Treinado é técnica: ele acerta onde dói.
+    const potGolpe = x5(clsPot);
     const dadosForca = Math.floor(Math.max(0, Math.max(0, ...(f.poderes || []).filter((p) => p.base === 'forca').map((p) => num(p.grau, 1))) - 1) / 2);
 
     // Pontos
@@ -1105,7 +1111,7 @@
     const ptQualidades = (f.qualidades || []).reduce((s, k) => s + ((LD.byKey(QUALIDADES, k) || {}).custo || 0), 0);
     const ptOpcao = f.recursosOpcao === 'familia_rica' ? 2 : f.recursosOpcao === 'lendarios' ? 6 : 0;
     const ptGastos = ptPericias + ptEstilos + ptQualidades + ptOpcao;
-    const ppTotal = (treinado ? num((f.bonus || {}).pp) : pot.pp + 4 * (nivel - 1) + num((f.bonus || {}).pp)) + treinoDe(f).trocas;
+    const ppTotal = pot.pp + 4 * (nivel - 1) + num((f.bonus || {}).pp) + treinoDe(f).trocas;   // Treinados: 0 na criação, +4 por degrau
     const ppGastos = (f.poderes || []).reduce((s, p) => s + custoPoder(p).total, 0);
 
     const profAtaque = 0;
@@ -1252,6 +1258,7 @@
       const b = LD.byKey(PODERES, p.base);
       const nm = p.nome || (b && b.nome) || 'Poder';
       if (num(p.grau) > c.grauMax) out.push({ passo: 'poderes', msg: `${nm}: Grau ${p.grau} passa do máximo (${c.grauMax}).` });
+      if (f.origem === 'treinado' && b && !talentoDeApice(p)) out.push({ passo: 'poderes', msg: `${nm}: Treinados só compram Talentos de Ápice ou equipamento (Falha Removível).` });
       if (b && b.cosmico && num(p.grau) > 2) out.push({ passo: 'poderes', msg: `${nm}: Cósmico só até Grau 2 para jogadores.` });
       if (b && b.cosmico) out.push({ passo: 'poderes', msg: `${nm}: Cósmico precisa da aprovação da mestragem.`, leve: true });
       if (b && b.key === 'controle_mental') out.push({ passo: 'poderes', msg: `${nm}: Controle Mental pede um Preço narrativo.`, leve: true });
@@ -1336,7 +1343,7 @@
   LD.INTENSIDADES = INTENSIDADES; LD.LUGARES_TREINO = LUGARES_TREINO; LD.OBSERVATORIO_LOCAIS = OBSERVATORIO_LOCAIS; LD.OBS_MIN_CHARS = OBS_MIN_CHARS; LD.TREINO_CENA_MIN = TREINO_CENA_MIN;
   LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE;
   LD.DINHEIRO_PARTIDA = DINHEIRO_PARTIDA; LD.SALARIOS = SALARIOS;
-  LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS;
+  LD.DEGRAUS_CLASSE = DEGRAUS_CLASSE; LD.MARCOS = MARCOS; LD.TALENTOS_APICE = TALENTOS_APICE;
   LD.MORADIAS_TIPOS = MORADIAS_TIPOS;
   LD.REPUTACAO = REPUTACAO; LD.REP_GOVERNO = REP_GOVERNO; LD.REP_KAEL = REP_KAEL; LD.REP_FICHA = REP_FICHA; LD.VINCULOS = VINCULOS;
   LD.rules = { levando, equipar, pesoItem, pesoBase, cargaDe, kg, naMochila, SOBRECARGA, boostSemanal, ganhoSemanal, semanasDeSalario, pagarSalario, tirarDoObservatorio, campanhaDe, reputacaoDe, ptDePatrulhas, custoPericia, atributoDeCriacao, ajustarRegrasV3, limitePoderes, moradiaDe, aluguelDe, ultimoDomingo, domingosPendentes, salarioDe, fraquezasDe, marcasPericias, degrau, classeDoDegrau, rotuloClasse, areasTreino, treinoDe, podeTreinar, bonusTreino, aplicarTreino, revogarTreino, tetoPTTreino, obsProgresso, obsConsertado, obsLocal, limiteArsenalObs, tetoPTTreinoAcumulado, ptTreinoUsado, valeTreino: vale, dinheiro, dinheiroInicial, fmtUS, EVENTO, eventoAtivo, precoLoja, semanaAtual, fmtClasse, slug, clamp, num, faixaDe, resultadoAjustado, potencial, classe, atributos, grauMaximo, custoPoder, calc, tetoAtributo, escalaAtributo, ataquePoder, ataques, grau, tetoPericia, comandosBot, feitico, rolarD20, rolarExpr, tecnica, assinaturaTecnica, TECNICA, danoFinal, recursos, hasTraco, combinarProtecoes };
