@@ -1062,8 +1062,7 @@
     const treinado = f.origem === 'treinado';
     el.innerHTML = `
       <h2>Poderes</h2>
-      <p class="lead"><b>${c.ppTotal} PP</b> · Grau máximo <b>${c.grauMax}</b></p>
-      ${treinado ? `<p class="muted small">Treinados começam com 0 PP e ganham 4 a cada degrau de Ápice. Eles compram <b>Talentos de Ápice</b> (${LD.TALENTOS_APICE.map((k) => esc((LD.byKey(LD.PODERES, k) || {}).nome)).join(', ')}) ou equipamento (Falha Removível).</p>` : ''}
+      <p class="lead">${treinado ? 'Treinados não têm PP: cada degrau de Ápice dá +10 PT e +1 Energia.' : `<b>${c.ppTotal} PP</b> · Grau máximo <b>${c.grauMax}</b>`}</p>
       <div class="row">
         ${field('Estilo de Poder', select('estiloPoder', [{ key: '', nome: 'Nenhum' }].concat(LD.ESTILOS_PODER.map((x) => ({ key: x.key, nome: x.nome }))), f.estiloPoder), 'Grátis.')}
         ${f.origem === 'desperto' ? field('Segunda Assinatura (Desperto)', select('assinatura2', [{ key: '', nome: '—' }].concat(LD.ESTILOS_PODER.filter((x) => x.key !== f.estiloPoder).map((x) => ({ key: x.key, nome: x.nome }))), f.assinatura2)) : ''}
@@ -1181,7 +1180,7 @@
           </div>`;
         }).join('')}</div>`).join('')}
       <details class="more" ${keep('pt-' + f.id)}><summary>De onde vêm os ${c.ptTotal} PT</summary><div class="pt-break">
-        Base 10${c.pot.pt ? ` · Potencial +${c.pot.pt}` : ''}${c.fe ? ` · Fé no Destino +${c.fe}` : ''}${c.degrau > 1 ? ` · Degraus de Classe +${(f.origem === 'treinado' ? 4 : 2) * (c.degrau - 1)}` : ''}${c.defeitosPT ? ` · Defeitos +${c.defeitosPT}` : ''}${num(f.bonus.pt) ? ` · Bônus ${sinal(num(f.bonus.pt))}` : ''}${num(f.ptTreino) ? ` · Mestragem (treino) +${f.ptTreino}` : ''}${R.treinoDe(f).ptGanho ? ` · Treino +${R.treinoDe(f).ptGanho - 2 * R.treinoDe(f).trocas}` : ''}
+        Base 10${c.pot.pt ? ` · Potencial +${c.pot.pt}` : ''}${c.fe ? ` · Fé no Destino +${c.fe}` : ''}${c.degrau > 1 ? ` · Degraus de Classe +${(f.origem === 'treinado' ? LD.APICE.pt : 2) * (c.degrau - 1)}` : ''}${c.defeitosPT ? ` · Defeitos +${c.defeitosPT}` : ''}${num(f.bonus.pt) ? ` · Bônus ${sinal(num(f.bonus.pt))}` : ''}${num(f.ptTreino) ? ` · Mestragem (treino) +${f.ptTreino}` : ''}${R.treinoDe(f).ptGanho ? ` · Treino +${R.treinoDe(f).ptGanho - 2 * R.treinoDe(f).trocas}` : ''}
         <b>= ${c.ptTotal}</b>. Gastos: Perícias ${c.ptPericias}, Qualidades ${c.ptQualidades}${c.ptOpcao ? `, dinheiro ${c.ptOpcao}` : ''}.
       </div></details>`;
     el.querySelectorAll('[data-pericia] [data-g]').forEach((b) => b.addEventListener('click', () => {
