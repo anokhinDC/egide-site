@@ -1062,7 +1062,8 @@
     const treinado = f.origem === 'treinado';
     el.innerHTML = `
       <h2>Poderes</h2>
-      <p class="lead">${treinado ? 'Treinados não têm PP.' : `<b>${c.ppTotal} PP</b> · Grau máximo <b>${c.grauMax}</b>`}</p>
+      <p class="lead"><b>${c.ppTotal} PP</b> · Grau máximo <b>${c.grauMax}</b></p>
+      ${treinado ? `<p class="muted small">Treinados começam com 0 PP e ganham 4 a cada degrau de Ápice. Eles compram <b>Talentos de Ápice</b> (${LD.TALENTOS_APICE.map((k) => esc((LD.byKey(LD.PODERES, k) || {}).nome)).join(', ')}) ou equipamento (Falha Removível).</p>` : ''}
       <div class="row">
         ${field('Estilo de Poder', select('estiloPoder', [{ key: '', nome: 'Nenhum' }].concat(LD.ESTILOS_PODER.map((x) => ({ key: x.key, nome: x.nome }))), f.estiloPoder), 'Grátis.')}
         ${f.origem === 'desperto' ? field('Segunda Assinatura (Desperto)', select('assinatura2', [{ key: '', nome: '—' }].concat(LD.ESTILOS_PODER.filter((x) => x.key !== f.estiloPoder).map((x) => ({ key: x.key, nome: x.nome }))), f.assinatura2)) : ''}
